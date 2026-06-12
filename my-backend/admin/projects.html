@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>项目配置 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- 侧边栏 -->
+    <nav class="admin-sidebar">
+      <div class="admin-sidebar__logo">
+        <h1>后台管理</h1>
+        <p>个人作品集管理系统</p>
+      </div>
+      <div class="admin-sidebar__nav">
+        <a href="/admin/config.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#9881;</span>网站配置
+        </a>
+        <a href="/admin/projects.html" class="admin-sidebar__item admin-sidebar__item--active">
+          <span class="admin-sidebar__icon">&#128295;</span>项目配置
+        </a>
+        <a href="/admin/showcase.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127912;</span>项目作品集
+        </a>
+        <a href="/admin/match.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127919;</span>匹配记录
+        </a>
+        <a href="/admin/apply.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128203;</span>投递跟踪
+        </a>
+        <a href="/admin/boss-sync.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128229;</span>Boss投递同步
+        </a>
+        <a href="/admin/job-gantt.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128200;</span>投递进度可视化
+        </a>
+      </div>
+      <div class="admin-sidebar__footer">
+        <button class="admin-sidebar__logout" id="logoutBtn">&#128682; 退出登录</button>
+      </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="admin-main">
+      <header class="admin-header">
+        <h2 class="admin-header__title">项目配置</h2>
+        <span class="admin-header__user">管理员</span>
+      </header>
+      <div class="admin-content">
+        <!-- 新增项目表单 -->
+        <div class="admin-card">
+          <h3 class="admin-card__title">新增项目</h3>
+          <form class="admin-form" id="projectForm">
+            <div class="admin-form__group">
+              <label class="admin-form__label">项目名称 *</label>
+              <input class="admin-form__input" type="text" id="pName" placeholder="请输入项目名称" required>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">担任角色</label>
+              <input class="admin-form__input" type="text" id="pRole" placeholder="如：产品经理/负责整体产品设计与落地">
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">项目背景</label>
+              <textarea class="admin-form__textarea" id="pBackground" placeholder="请输入项目背景描述"></textarea>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">项目内容</label>
+              <textarea class="admin-form__textarea" id="pContent" placeholder="请输入项目详细内容" style="min-height:100px"></textarea>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">项目成果</label>
+              <textarea class="admin-form__textarea" id="pResult" placeholder="请输入项目成果" style="min-height:100px"></textarea>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">演示视频 <span style="color:#64748b;font-weight:400;font-size:12px;">（选填，上传本地视频或填写视频链接）</span></label>
+              <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;background:rgba(99,102,241,0.12);color:#818cf8;border:1px dashed rgba(99,102,241,0.3);cursor:pointer;font-size:13px;transition:all 0.2s;flex-shrink:0;" onmouseover="this.style.background='rgba(99,102,241,0.2)'" onmouseout="this.style.background='rgba(99,102,241,0.12)'">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  上传视频
+                  <input type="file" id="pVideoFile" accept="video/mp4,video/webm,video/ogg,video/quicktime" style="display:none" onchange="handleVideoUpload(this, 'pVideoUrl', 'pVideoProgress')">
+                </label>
+                <div style="flex:1;min-width:200px;">
+                  <input class="admin-form__input" type="url" id="pVideoUrl" placeholder="或填写视频链接：Bilibili/YouTube/直链">
+                  <div id="pVideoProgress" style="display:none;margin-top:6px;">
+                    <div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden;">
+                      <div id="pVideoProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#8b5cf6);border-radius:2px;transition:width 0.3s;"></div>
+                    </div>
+                    <p style="font-size:12px;color:#64748b;margin-top:4px;" id="pVideoProgressText">上传中...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">项目图片（最多5张）</label>
+              <input type="hidden" id="pImage" value="">
+              <input type="hidden" id="pImages" value="[]">
+              <div class="image-upload" id="imageUploadArea">
+                <div class="image-upload__dropzone" id="imageDropzone">
+                  <div class="image-upload__placeholder" id="imagePlaceholder">
+                    <span class="image-upload__icon">&#128247;</span>
+                    <p class="image-upload__text">点击或拖拽图片到此处上传</p>
+                    <p class="image-upload__hint">支持 JPG / JPEG / PNG / WEBP，单张不超过 2MB，最多5张</p>
+                  </div>
+                  <div class="image-upload__loading" id="imageLoading" style="display:none;">
+                    <div class="image-upload__spinner"></div>
+                    <p>上传中...</p>
+                  </div>
+                </div>
+                <div class="image-upload__list" id="imageList"></div>
+                <button type="button" class="admin-btn admin-btn--ghost image-upload__btn" id="selectImageBtn">&#128206; 选择图片文件</button>
+                <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple style="display:none;">
+                <p class="image-upload__error" id="imageError" style="display:none;"></p>
+              </div>
+            </div>
+            <button class="admin-btn admin-btn--primary" type="submit" id="submitBtn">添加项目</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 编辑项目弹窗 -->
+  <div class="edit-modal" id="editModal">
+    <div class="edit-modal__content">
+      <div class="edit-modal__header">
+        <h3 class="edit-modal__title">编辑项目</h3>
+        <button type="button" class="edit-modal__close" id="editModalClose">&times;</button>
+      </div>
+      <form class="admin-form" id="editForm">
+        <div class="admin-form__group">
+          <label class="admin-form__label">项目名称 *</label>
+          <input class="admin-form__input" type="text" id="editName" placeholder="请输入项目名称" required>
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">担任角色</label>
+          <input class="admin-form__input" type="text" id="editRole" placeholder="如：产品经理/负责整体产品设计与落地">
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">项目背景</label>
+          <textarea class="admin-form__textarea" id="editBackground" placeholder="请输入项目背景描述"></textarea>
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">项目内容</label>
+          <textarea class="admin-form__textarea" id="editContent" placeholder="请输入项目详细内容" style="min-height:100px"></textarea>
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">项目成果</label>
+          <textarea class="admin-form__textarea" id="editResult" placeholder="请输入项目成果" style="min-height:100px"></textarea>
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">演示视频 <span style="color:#64748b;font-weight:400;font-size:12px;">（选填，上传本地视频或填写视频链接）</span></label>
+          <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
+            <label style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;background:rgba(99,102,241,0.12);color:#818cf8;border:1px dashed rgba(99,102,241,0.3);cursor:pointer;font-size:13px;transition:all 0.2s;flex-shrink:0;" onmouseover="this.style.background='rgba(99,102,241,0.2)'" onmouseout="this.style.background='rgba(99,102,241,0.12)'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              上传视频
+              <input type="file" id="editVideoFile" accept="video/mp4,video/webm,video/ogg,video/quicktime" style="display:none" onchange="handleVideoUpload(this, 'editVideoUrl', 'editVideoProgress')">
+            </label>
+            <div style="flex:1;min-width:200px;">
+              <input class="admin-form__input" type="url" id="editVideoUrl" placeholder="或填写视频链接：Bilibili/YouTube/直链">
+              <div id="editVideoProgress" style="display:none;margin-top:6px;">
+                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden;">
+                  <div id="editVideoProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#8b5cf6);border-radius:2px;transition:width 0.3s;"></div>
+                </div>
+                <p style="font-size:12px;color:#64748b;margin-top:4px;" id="editVideoProgressText">上传中...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">项目图片（最多5张）</label>
+          <div class="image-upload" id="editImageUploadArea">
+            <div class="image-upload__dropzone" id="editImageDropzone">
+              <div class="image-upload__placeholder" id="editImagePlaceholder">
+                <span class="image-upload__icon">&#128247;</span>
+                <p class="image-upload__text">点击或拖拽图片到此处上传</p>
+                <p class="image-upload__hint">支持 JPG / JPEG / PNG / WEBP，单张不超过 2MB，最多5张</p>
+              </div>
+              <div class="image-upload__loading" id="editImageLoading" style="display:none;">
+                <div class="image-upload__spinner"></div>
+                <p>上传中...</p>
+              </div>
+            </div>
+            <div class="image-upload__list" id="editImageList"></div>
+            <button type="button" class="admin-btn admin-btn--ghost image-upload__btn" id="editSelectImageBtn">&#128206; 选择图片文件</button>
+            <input type="file" id="editImageFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple style="display:none;">
+            <p class="image-upload__error" id="editImageError" style="display:none;"></p>
+          </div>
+        </div>
+        <button class="admin-btn admin-btn--primary" type="submit">保存修改</button>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    /* ========== 编辑弹窗样式 ========== */
+    .edit-modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+    }
+    .edit-modal--active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .edit-modal__content {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform 0.3s;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+      padding: 24px;
+    }
+    .edit-modal--active .edit-modal__content {
+      transform: translateY(0);
+    }
+    .edit-modal__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .edit-modal__title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+    .edit-modal__close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #f5f5f5;
+      color: #666;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .edit-modal__close:hover {
+      background: #ff6b6b;
+      color: #fff;
+    }
+    /* ========== 多图上传列表样式 ========== */
+    .image-upload__list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .image-upload__item {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e8e8e8;
+      background: #fafafa;
+    }
+    .image-upload__item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .image-upload__item .image-upload__remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255,107,107,0.9);
+      color: #fff;
+      border: none;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      transition: all 0.2s;
+    }
+    .image-upload__item .image-upload__remove:hover {
+      background: #ee5a5a;
+      transform: scale(1.1);
+    }
+  </style>
+
+  <script>
+    (function() {
+      // ========== 公共函数 ==========
+      function adminFetch(url, options) {
+        options = options || {};
+        var token = localStorage.getItem('admin_token');
+        if (token) {
+          options.headers = options.headers || {};
+          options.headers['Authorization'] = 'Bearer ' + token;
+        }
+        return fetch(url, options).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 401) {
+            localStorage.removeItem('admin_token');
+            window.location.href = '/admin/login.html';
+            return Promise.reject(data);
+          }
+          return data;
+        });
+      }
+
+      function showToast(msg, type) {
+        type = type || 'success';
+        var toast = document.createElement('div');
+        toast.className = 'admin-toast admin-toast--' + type;
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 2500);
+      }
+
+      /**
+       * 视频上传处理
+       * @param {HTMLInputElement} input - file input元素
+       * @param {string} urlInputId - 视频URL输入框的ID
+       * @param {string} progressId - 进度条容器的ID
+       */
+      function handleVideoUpload(input, urlInputId, progressId) {
+        var file = input.files && input.files[0];
+        if (!file) return;
+
+        // 文件大小检查（100MB）
+        if (file.size > 100 * 1024 * 1024) {
+          showToast('视频文件不能超过100MB', 'error');
+          input.value = '';
+          return;
+        }
+
+        // 格式检查
+        var allowedTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
+        if (allowedTypes.indexOf(file.type) === -1) {
+          showToast('仅支持 MP4/WEBM/OGG/MOV 格式', 'error');
+          input.value = '';
+          return;
+        }
+
+        var progressEl = document.getElementById(progressId);
+        var progressBar = document.getElementById(progressId + 'Bar');
+        var progressText = document.getElementById(progressId + 'Text');
+        if (progressEl) progressEl.style.display = 'block';
+
+        var formData = new FormData();
+        formData.append('video', file);
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/admin/upload/video');
+
+        // 带上鉴权token
+        var token = localStorage.getItem('admin_token');
+        if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+
+        xhr.upload.onprogress = function(e) {
+          if (e.lengthComputable && progressBar) {
+            var pct = Math.round((e.loaded / e.total) * 100);
+            progressBar.style.width = pct + '%';
+            if (progressText) progressText.textContent = '上传中... ' + pct + '%';
+          }
+        };
+
+        xhr.onload = function() {
+          try {
+            var result = JSON.parse(xhr.responseText);
+            if (result.code === 200 && result.data && result.data.url) {
+              document.getElementById(urlInputId).value = result.data.url;
+              if (progressText) progressText.textContent = '上传成功！';
+              if (progressBar) progressBar.style.width = '100%';
+              showToast('视频上传成功');
+              setTimeout(function() {
+                if (progressEl) progressEl.style.display = 'none';
+                if (progressBar) progressBar.style.width = '0%';
+              }, 1500);
+            } else {
+              showToast(result.msg || '上传失败', 'error');
+              if (progressEl) progressEl.style.display = 'none';
+            }
+          } catch (e) {
+            showToast('上传失败', 'error');
+            if (progressEl) progressEl.style.display = 'none';
+          }
+        };
+
+        xhr.onerror = function() {
+          showToast('网络错误，上传失败', 'error');
+          if (progressEl) progressEl.style.display = 'none';
+        };
+
+        xhr.send(formData);
+      }
+
+      function handleLogout() {
+        adminFetch('/api/admin/logout', { method: 'POST' }).finally(function() {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/admin/login.html';
+        });
+      }
+
+      function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str || ''));
+        return div.innerHTML;
+      }
+
+      // ========== 登录校验 ==========
+      if (!localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+      // ========== 多图上传模块 ==========
+      var ImageUploader = (function() {
+        var dropzone = document.getElementById('imageDropzone');
+        var fileInput = document.getElementById('imageFileInput');
+        var selectBtn = document.getElementById('selectImageBtn');
+        var placeholder = document.getElementById('imagePlaceholder');
+        var loading = document.getElementById('imageLoading');
+        var errorEl = document.getElementById('imageError');
+        var hiddenInput = document.getElementById('pImage');
+        var hiddenImages = document.getElementById('pImages');
+        var imageListEl = document.getElementById('imageList');
+
+        var ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        var MAX_SIZE = 2 * 1024 * 1024; // 2MB
+        var MAX_COUNT = 5;
+        // 当前已上传的图片路径数组
+        var uploadedImages = [];
+
+        function showError(msg) {
+          errorEl.textContent = msg;
+          errorEl.style.display = 'block';
+          setTimeout(function() { errorEl.style.display = 'none'; }, 4000);
+        }
+
+        function setLoading(show) {
+          loading.style.display = show ? 'flex' : 'none';
+          if (uploadedImages.length === 0) {
+            placeholder.style.display = show ? 'none' : 'block';
+          }
+          selectBtn.disabled = show;
+        }
+
+        function syncHiddenFields() {
+          hiddenInput.value = uploadedImages.length > 0 ? uploadedImages[0] : '';
+          hiddenImages.value = JSON.stringify(uploadedImages);
+        }
+
+        function renderImageList() {
+          if (uploadedImages.length === 0) {
+            imageListEl.innerHTML = '';
+            placeholder.style.display = 'block';
+            return;
+          }
+          placeholder.style.display = 'none';
+          var html = '';
+          uploadedImages.forEach(function(url, idx) {
+            html += '<div class="image-upload__item" data-idx="' + idx + '">'
+              + '<img src="' + url + '" alt="图片' + (idx + 1) + '">'
+              + '<button type="button" class="image-upload__remove" title="移除图片" data-idx="' + idx + '">&times;</button>'
+              + '</div>';
+          });
+          imageListEl.innerHTML = html;
+
+          // 绑定删除事件
+          imageListEl.querySelectorAll('.image-upload__remove').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var idx = parseInt(this.getAttribute('data-idx'));
+              uploadedImages.splice(idx, 1);
+              syncHiddenFields();
+              renderImageList();
+            });
+          });
+        }
+
+        function resetUpload() {
+          uploadedImages = [];
+          syncHiddenFields();
+          renderImageList();
+          placeholder.style.display = 'block';
+          fileInput.value = '';
+        }
+
+        function validateFile(file) {
+          if (!file) return false;
+          if (!ALLOWED_TYPES.includes(file.type)) {
+            showError('文件格式不支持，仅支持 JPG / JPEG / PNG / WEBP 格式');
+            return false;
+          }
+          if (file.size > MAX_SIZE) {
+            showError('文件大小超过 2MB 限制，请压缩后重试');
+            return false;
+          }
+          return true;
+        }
+
+        function uploadFile(file) {
+          if (!validateFile(file)) return;
+          if (uploadedImages.length >= MAX_COUNT) {
+            showError('最多只能上传 ' + MAX_COUNT + ' 张图片');
+            return;
+          }
+
+          setLoading(true);
+          errorEl.style.display = 'none';
+
+          var formData = new FormData();
+          formData.append('image', file);
+
+          var xhr = new XMLHttpRequest();
+          xhr.open('POST', '/api/admin/upload/image');
+
+          var token = localStorage.getItem('admin_token');
+          if (token) {
+            xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+          }
+
+          xhr.onload = function() {
+            setLoading(false);
+            try {
+              var res = JSON.parse(xhr.responseText);
+              if (res.code === 200 && res.data && res.data.url) {
+                uploadedImages.push(res.data.url);
+                syncHiddenFields();
+                renderImageList();
+              } else {
+                showError(res.msg || '上传失败，请重试');
+              }
+            } catch (e) {
+              showError('服务器响应异常');
+            }
+          };
+
+          xhr.onerror = function() {
+            setLoading(false);
+            showError('网络错误，请检查连接');
+          };
+
+          xhr.send(formData);
+        }
+
+        // 点击选择按钮
+        selectBtn.addEventListener('click', function() {
+          fileInput.click();
+        });
+
+        // 点击拖拽区域
+        dropzone.addEventListener('click', function(e) {
+          if (e.target.closest('.image-upload__remove')) return;
+          fileInput.click();
+        });
+
+        // 文件选择（支持多选）
+        fileInput.addEventListener('change', function() {
+          if (!this.files || this.files.length === 0) return;
+          var files = Array.prototype.slice.call(this.files);
+          // 逐个上传，按顺序
+          var idx = 0;
+          function uploadNext() {
+            if (idx >= files.length) {
+              fileInput.value = '';
+              return;
+            }
+            if (uploadedImages.length >= MAX_COUNT) {
+              showError('最多只能上传 ' + MAX_COUNT + ' 张图片');
+              fileInput.value = '';
+              return;
+            }
+            uploadFile(files[idx]);
+            idx++;
+            // 等当前上传完成后再上传下一个（简单用定时器检测）
+            var checkInterval = setInterval(function() {
+              if (uploadedImages.length >= idx || loading.style.display === 'none') {
+                clearInterval(checkInterval);
+                uploadNext();
+              }
+            }, 200);
+          }
+          uploadNext();
+        });
+
+        // 拖拽事件
+        dropzone.addEventListener('dragover', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('image-upload__dropzone--active');
+        });
+
+        dropzone.addEventListener('dragleave', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('image-upload__dropzone--active');
+        });
+
+        dropzone.addEventListener('drop', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('image-upload__dropzone--active');
+          var files = e.dataTransfer.files;
+          if (files && files.length > 0) {
+            Array.prototype.slice.call(files).forEach(function(f) {
+              uploadFile(f);
+            });
+          }
+        });
+
+        // 暴露方法
+        return {
+          reset: resetUpload,
+          getImages: function() { return uploadedImages.slice(); },
+          setImages: function(urls) {
+            uploadedImages = urls && Array.isArray(urls) ? urls.slice() : [];
+            syncHiddenFields();
+            renderImageList();
+          }
+        };
+      })();
+
+      // ========== 新增项目 ==========
+      document.getElementById('projectForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var images = ImageUploader.getImages();
+        var payload = {
+          title: document.getElementById('pName').value.trim(),
+          role: document.getElementById('pRole').value.trim(),
+          background: document.getElementById('pBackground').value.trim(),
+          content: document.getElementById('pContent').value.trim(),
+          result: document.getElementById('pResult').value.trim(),
+          imgUrl: images.length > 0 ? images[0] : '',
+          images: images,
+          videoUrl: document.getElementById('pVideoUrl').value.trim()
+        };
+
+        if (!payload.title) {
+          showToast('项目名称不能为空', 'error');
+          return;
+        }
+
+        adminFetch('/api/admin/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('添加成功，可在「项目作品集」中查看');
+            document.getElementById('projectForm').reset();
+            ImageUploader.reset();
+          } else {
+            showToast(data.msg || '添加失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      });
+
+      // ========== 编辑项目弹窗 ==========
+      var editModal = document.getElementById('editModal');
+      var editForm = document.getElementById('editForm');
+      var editingProjectId = null;
+
+      // 编辑弹窗内的多图上传模块
+      var EditImageUploader = (function() {
+        var dropzone = document.getElementById('editImageDropzone');
+        var fileInput = document.getElementById('editImageFileInput');
+        var selectBtn = document.getElementById('editSelectImageBtn');
+        var placeholder = document.getElementById('editImagePlaceholder');
+        var loading = document.getElementById('editImageLoading');
+        var errorEl = document.getElementById('editImageError');
+        var imageListEl = document.getElementById('editImageList');
+
+        var ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        var MAX_SIZE = 2 * 1024 * 1024;
+        var MAX_COUNT = 5;
+        var uploadedImages = [];
+
+        function showError(msg) {
+          errorEl.textContent = msg;
+          errorEl.style.display = 'block';
+          setTimeout(function() { errorEl.style.display = 'none'; }, 4000);
+        }
+
+        function setLoading(show) {
+          loading.style.display = show ? 'flex' : 'none';
+          if (uploadedImages.length === 0) {
+            placeholder.style.display = show ? 'none' : 'block';
+          }
+          selectBtn.disabled = show;
+        }
+
+        function renderImageList() {
+          if (uploadedImages.length === 0) {
+            imageListEl.innerHTML = '';
+            placeholder.style.display = 'block';
+            return;
+          }
+          placeholder.style.display = 'none';
+          var html = '';
+          uploadedImages.forEach(function(url, idx) {
+            html += '<div class="image-upload__item" data-idx="' + idx + '">'
+              + '<img src="' + url + '" alt="图片' + (idx + 1) + '">'
+              + '<button type="button" class="image-upload__remove" title="移除图片" data-idx="' + idx + '">&times;</button>'
+              + '</div>';
+          });
+          imageListEl.innerHTML = html;
+
+          imageListEl.querySelectorAll('.image-upload__remove').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var idx = parseInt(this.getAttribute('data-idx'));
+              uploadedImages.splice(idx, 1);
+              renderImageList();
+            });
+          });
+        }
+
+        function resetUpload() {
+          uploadedImages = [];
+          renderImageList();
+          placeholder.style.display = 'block';
+          fileInput.value = '';
+        }
+
+        function validateFile(file) {
+          if (!file) return false;
+          if (!ALLOWED_TYPES.includes(file.type)) {
+            showError('文件格式不支持，仅支持 JPG / JPEG / PNG / WEBP 格式');
+            return false;
+          }
+          if (file.size > MAX_SIZE) {
+            showError('文件大小超过 2MB 限制，请压缩后重试');
+            return false;
+          }
+          return true;
+        }
+
+        function uploadFile(file) {
+          if (!validateFile(file)) return;
+          if (uploadedImages.length >= MAX_COUNT) {
+            showError('最多只能上传 ' + MAX_COUNT + ' 张图片');
+            return;
+          }
+
+          setLoading(true);
+          errorEl.style.display = 'none';
+
+          var formData = new FormData();
+          formData.append('image', file);
+
+          var xhr = new XMLHttpRequest();
+          xhr.open('POST', '/api/admin/upload/image');
+
+          var token = localStorage.getItem('admin_token');
+          if (token) {
+            xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+          }
+
+          xhr.onload = function() {
+            setLoading(false);
+            try {
+              var res = JSON.parse(xhr.responseText);
+              if (res.code === 200 && res.data && res.data.url) {
+                uploadedImages.push(res.data.url);
+                renderImageList();
+              } else {
+                showError(res.msg || '上传失败，请重试');
+              }
+            } catch (e) {
+              showError('服务器响应异常');
+            }
+          };
+
+          xhr.onerror = function() {
+            setLoading(false);
+            showError('网络错误，请检查连接');
+          };
+
+          xhr.send(formData);
+        }
+
+        selectBtn.addEventListener('click', function() { fileInput.click(); });
+
+        dropzone.addEventListener('click', function(e) {
+          if (e.target.closest('.image-upload__remove')) return;
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function() {
+          if (!this.files || this.files.length === 0) return;
+          Array.prototype.slice.call(this.files).forEach(function(f) {
+            uploadFile(f);
+          });
+          fileInput.value = '';
+        });
+
+        dropzone.addEventListener('dragover', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('image-upload__dropzone--active');
+        });
+
+        dropzone.addEventListener('dragleave', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('image-upload__dropzone--active');
+        });
+
+        dropzone.addEventListener('drop', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('image-upload__dropzone--active');
+          var files = e.dataTransfer.files;
+          if (files && files.length > 0) {
+            Array.prototype.slice.call(files).forEach(function(f) {
+              uploadFile(f);
+            });
+          }
+        });
+
+        return {
+          reset: resetUpload,
+          getImages: function() { return uploadedImages.slice(); },
+          setImages: function(urls) {
+            uploadedImages = urls && Array.isArray(urls) ? urls.slice() : [];
+            renderImageList();
+          }
+        };
+      })();
+
+      // 打开编辑弹窗
+      window.openEditModal = function(id) {
+        adminFetch('/api/admin/projects').then(function(data) {
+          if (data.code !== 200) {
+            showToast('获取项目信息失败', 'error');
+            return;
+          }
+          var project = (data.data || []).find(function(p) { return p.id === id; });
+          if (!project) {
+            showToast('项目不存在', 'error');
+            return;
+          }
+          editingProjectId = id;
+          document.getElementById('editName').value = project.title || '';
+          document.getElementById('editRole').value = project.role || '';
+          document.getElementById('editBackground').value = project.background || '';
+          document.getElementById('editContent').value = project.content || '';
+          document.getElementById('editResult').value = project.result || '';
+          document.getElementById('editVideoUrl').value = project.videoUrl || '';
+          // 设置图片
+          var images = project.images && project.images.length > 0 ? project.images : (project.imgUrl ? [project.imgUrl] : []);
+          EditImageUploader.reset();
+          if (images.length > 0) {
+            EditImageUploader.setImages(images);
+          }
+          editModal.classList.add('edit-modal--active');
+          document.body.style.overflow = 'hidden';
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      };
+
+      // 关闭编辑弹窗
+      function closeEditModal() {
+        editModal.classList.remove('edit-modal--active');
+        document.body.style.overflow = '';
+        editingProjectId = null;
+        EditImageUploader.reset();
+      }
+
+      document.getElementById('editModalClose').addEventListener('click', closeEditModal);
+      editModal.addEventListener('click', function(e) {
+        if (e.target === editModal) closeEditModal();
+      });
+
+      // 提交编辑
+      editForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (!editingProjectId) return;
+
+        var images = EditImageUploader.getImages();
+        var payload = {
+          title: document.getElementById('editName').value.trim(),
+          role: document.getElementById('editRole').value.trim(),
+          background: document.getElementById('editBackground').value.trim(),
+          content: document.getElementById('editContent').value.trim(),
+          result: document.getElementById('editResult').value.trim(),
+          imgUrl: images.length > 0 ? images[0] : '',
+          images: images,
+          videoUrl: document.getElementById('editVideoUrl').value.trim()
+        };
+
+        if (!payload.title) {
+          showToast('项目名称不能为空', 'error');
+          return;
+        }
+
+        adminFetch('/api/admin/projects/' + editingProjectId, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('更新成功');
+            closeEditModal();
+          } else {
+            showToast(data.msg || '更新失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      });
+
+      // ESC 关闭弹窗
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && editModal.classList.contains('edit-modal--active')) {
+          closeEditModal();
+        }
+      });
+
+    })();
+  </script>
+</body>

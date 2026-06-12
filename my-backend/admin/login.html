@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-box">
+      <h1 class="login-box__title">后台管理</h1>
+      <p class="login-box__subtitle">个人作品集管理系统</p>
+      <form class="login-box__form" id="loginForm">
+        <div class="admin-form__group">
+          <label class="admin-form__label">用户名</label>
+          <input class="admin-form__input" type="text" id="username" placeholder="请输入用户名" autocomplete="username">
+        </div>
+        <div class="admin-form__group">
+          <label class="admin-form__label">密码</label>
+          <input class="admin-form__input" type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
+        </div>
+        <button class="admin-btn admin-btn--primary login-box__btn" type="submit">登 录</button>
+        <div class="login-box__error" id="loginError"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // 如果已登录，直接跳转
+      if (localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/config.html';
+        return;
+      }
+
+      var form = document.getElementById('loginForm');
+      var errorEl = document.getElementById('loginError');
+
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        errorEl.textContent = '';
+
+        var username = document.getElementById('username').value.trim();
+        var password = document.getElementById('password').value.trim();
+
+        if (!username || !password) {
+          errorEl.textContent = '请输入用户名和密码';
+          return;
+        }
+
+        fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, password: password })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.code === 200) {
+            localStorage.setItem('admin_token', data.data.token);
+            window.location.href = '/admin/config.html';
+          } else {
+            errorEl.textContent = data.msg || '登录失败';
+          }
+        })
+        .catch(function() {
+          errorEl.textContent = '网络错误，请重试';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

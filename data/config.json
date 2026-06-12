@@ -1,0 +1,11 @@
+{
+  "name": "张三",
+  "title": "产品经理/全栈探索者/增长黑客",
+  "intro": "专注于产品创新与用户体验设计，擅长将复杂业务需求转化为优雅的产品方案。热爱技术，追求极致，致力于用科技改变世界。",
+  "email": "xxx@xxx.com",
+  "wechat": "xxxxxx",
+  "avatar": "/uploads/avatar17786673679636665.png",
+  "resumeUrl": "/uploads/resume.pdf",
+  "location": "中国 · 北京",
+  "skills": ["产品规划", "用户研究", "数据分析", "项目管理", "Axure", "Figma", "SQL", "Python"]
+}

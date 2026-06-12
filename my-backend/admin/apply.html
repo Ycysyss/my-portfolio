@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>投递跟踪 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- 侧边栏 -->
+    <nav class="admin-sidebar">
+      <div class="admin-sidebar__logo">
+        <h1>后台管理</h1>
+        <p>个人作品集管理系统</p>
+      </div>
+      <div class="admin-sidebar__nav">
+        <a href="/admin/config.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#9881;</span>网站配置
+        </a>
+        <a href="/admin/projects.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128295;</span>项目配置
+        </a>
+        <a href="/admin/showcase.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127912;</span>项目作品集
+        </a>
+        <a href="/admin/match.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127919;</span>匹配记录
+        </a>
+        <a href="/admin/apply.html" class="admin-sidebar__item admin-sidebar__item--active">
+          <span class="admin-sidebar__icon">&#128203;</span>投递跟踪
+        </a>
+        <a href="/admin/boss-sync.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128229;</span>BOSS投递同步
+        </a>
+        <a href="/admin/job-gantt.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128200;</span>投递进度可视化
+        </a>
+      </div>
+      <div class="admin-sidebar__footer">
+        <button class="admin-sidebar__logout" id="logoutBtn">&#128682; 退出登录</button>
+      </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="admin-main">
+      <header class="admin-header">
+        <h2 class="admin-header__title">投递跟踪</h2>
+        <span class="admin-header__user">管理员</span>
+      </header>
+      <div class="admin-content">
+        <!-- 新增投递记录 -->
+        <div class="admin-card">
+          <h3 class="admin-card__title">新增投递记录</h3>
+          <form class="admin-inline-form" id="applyForm">
+            <div class="admin-form__group">
+              <label class="admin-form__label">公司名称</label>
+              <input class="admin-form__input" type="text" id="aCompany" placeholder="公司名称" required>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">岗位名称</label>
+              <input class="admin-form__input" type="text" id="aJob" placeholder="岗位名称" required>
+            </div>
+            <div class="admin-form__group" style="min-width:120px">
+              <label class="admin-form__label">状态</label>
+              <select class="admin-form__select" id="aStatus">
+                <option value="waiting">待沟通</option>
+                <option value="interview">面试中</option>
+                <option value="offer">已Offer</option>
+                <option value="reject">已拒绝</option>
+              </select>
+            </div>
+            <button class="admin-btn admin-btn--primary" type="submit" style="align-self:flex-end">添加记录</button>
+          </form>
+        </div>
+
+        <!-- 投递列表（按状态分类） -->
+        <div id="applyList">
+          <div class="admin-empty">
+            <div class="admin-empty__icon">&#128203;</div>
+            <p>加载中...</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      // ========== 公共函数 ==========
+      function adminFetch(url, options) {
+        options = options || {};
+        var token = localStorage.getItem('admin_token');
+        if (token) {
+          options.headers = options.headers || {};
+          options.headers['Authorization'] = 'Bearer ' + token;
+        }
+        return fetch(url, options).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 401) {
+            localStorage.removeItem('admin_token');
+            window.location.href = '/admin/login.html';
+            return Promise.reject(data);
+          }
+          return data;
+        });
+      }
+
+      function showToast(msg, type) {
+        type = type || 'success';
+        var toast = document.createElement('div');
+        toast.className = 'admin-toast admin-toast--' + type;
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 2500);
+      }
+
+      function handleLogout() {
+        adminFetch('/api/admin/logout', { method: 'POST' }).finally(function() {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/admin/login.html';
+        });
+      }
+
+      function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+      }
+
+      var STATUS_MAP = {
+        waiting: { label: '待沟通', tagClass: 'admin-tag--waiting' },
+        interview: { label: '面试中', tagClass: 'admin-tag--interview' },
+        offer: { label: '已Offer', tagClass: 'admin-tag--offer' },
+        reject: { label: '已拒绝', tagClass: 'admin-tag--reject' }
+      };
+
+      var STATUS_ORDER = ['waiting', 'interview', 'offer', 'reject'];
+
+      // ========== 登录校验 ==========
+      if (!localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+      // ========== 渲染投递列表 ==========
+      function renderApplyList(records) {
+        var container = document.getElementById('applyList');
+        if (!records || records.length === 0) {
+          container.innerHTML = '<div class="admin-empty"><div class="admin-empty__icon">&#128203;</div><p>暂无投递记录</p></div>';
+          return;
+        }
+
+        // 按状态分组
+        var groups = {};
+        STATUS_ORDER.forEach(function(s) { groups[s] = []; });
+        records.forEach(function(r) {
+          var s = r.status || 'waiting';
+          if (!groups[s]) groups[s] = [];
+          groups[s].push(r);
+        });
+
+        var html = '';
+        STATUS_ORDER.forEach(function(status) {
+          var list = groups[status];
+          if (list.length === 0) return;
+          var info = STATUS_MAP[status];
+          html += '<div class="admin-card"><h3 class="apply-section__title">' + info.label + ' (' + list.length + ')</h3>';
+
+          list.forEach(function(r) {
+            // 问题列表
+            var questionsHtml = '';
+            if (r.questions && r.questions.length > 0) {
+              questionsHtml = '<div class="apply-card__questions">';
+              r.questions.forEach(function(q) {
+                questionsHtml += '<div class="apply-card__question-item">&#8226; ' + escapeHtml(q.question) + '<span class="apply-card__question-time">' + (q.createTime || '') + '</span></div>';
+              });
+              questionsHtml += '</div>';
+            }
+
+            // 状态切换按钮
+            var statusBtns = '';
+            STATUS_ORDER.forEach(function(s) {
+              if (s === status) return;
+              var si = STATUS_MAP[s];
+              var btnClass = s === 'offer' ? 'admin-btn--success' : (s === 'reject' ? 'admin-btn--danger' : (s === 'interview' ? 'admin-btn--primary' : 'admin-btn--warning'));
+              statusBtns += '<button class="admin-btn admin-btn--sm ' + btnClass + '" onclick="updateStatus(' + r.id + ',\'' + s + '\')">' + si.label + '</button>';
+            });
+
+            html += '<div class="apply-card">'
+              + '<div class="apply-card__header">'
+              + '<span class="apply-card__company">' + escapeHtml(r.company) + '</span>'
+              + '<span class="admin-tag ' + info.tagClass + '">' + info.label + '</span>'
+              + '</div>'
+              + '<div class="apply-card__body">' + escapeHtml(r.job) + '</div>'
+              + '<div class="apply-card__time">' + (r.createTime || '') + '</div>'
+              + questionsHtml
+              + '<div class="apply-card__actions">'
+              + statusBtns
+              + '<div class="question-input">'
+              + '<input class="admin-form__input" type="text" id="q-' + r.id + '" placeholder="添加问题备注...">'
+              + '<button class="admin-btn admin-btn--sm admin-btn--ghost" onclick="addQuestion(' + r.id + ')">备注</button>'
+              + '</div></div></div>';
+          });
+
+          html += '</div>';
+        });
+
+        container.innerHTML = html;
+      }
+
+      // ========== 加载数据 ==========
+      function loadRecords() {
+        adminFetch('/api/admin/apply/records').then(function(data) {
+          if (data.code === 200) {
+            renderApplyList(data.data);
+          }
+        });
+      }
+
+      loadRecords();
+
+      // ========== 新增投递记录 ==========
+      document.getElementById('applyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var payload = {
+          company: document.getElementById('aCompany').value.trim(),
+          job: document.getElementById('aJob').value.trim(),
+          status: document.getElementById('aStatus').value
+        };
+
+        if (!payload.company || !payload.job) {
+          showToast('公司名和岗位名不能为空', 'error');
+          return;
+        }
+
+        adminFetch('/api/admin/apply/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('添加成功');
+            document.getElementById('applyForm').reset();
+            loadRecords();
+          } else {
+            showToast(data.msg || '添加失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      });
+
+      // ========== 修改投递状态 ==========
+      window.updateStatus = function(id, status) {
+        adminFetch('/api/admin/apply/records/' + id + '/status', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: status })
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('状态更新成功');
+            loadRecords();
+          } else {
+            showToast(data.msg || '更新失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      };
+
+      // ========== 添加问题备注 ==========
+      window.addQuestion = function(id) {
+        var input = document.getElementById('q-' + id);
+        var question = input ? input.value.trim() : '';
+        if (!question) {
+          showToast('请输入问题内容', 'warning');
+          return;
+        }
+
+        adminFetch('/api/admin/apply/records/' + id + '/questions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: question })
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('备注添加成功');
+            loadRecords();
+          } else {
+            showToast(data.msg || '添加失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      };
+    })();
+  </script>
+</body>
+</html>

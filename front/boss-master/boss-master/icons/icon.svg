@@ -1,0 +1,24 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景圆形 -->
+  <circle cx="64" cy="64" r="60" fill="#00D4AA" stroke="#0d9488" stroke-width="2"/>
+  
+  <!-- 简历图标 -->
+  <rect x="36" y="28" width="56" height="72" rx="4" fill="white" stroke="#0d9488" stroke-width="2"/>
+  
+  <!-- 简历内容线条 -->
+  <line x1="44" y1="40" x2="84" y2="40" stroke="#00D4AA" stroke-width="2" stroke-linecap="round"/>
+  <line x1="44" y1="48" x2="76" y2="48" stroke="#00D4AA" stroke-width="2" stroke-linecap="round"/>
+  <line x1="44" y1="56" x2="80" y2="56" stroke="#00D4AA" stroke-width="2" stroke-linecap="round"/>
+  <line x1="44" y1="64" x2="72" y2="64" stroke="#00D4AA" stroke-width="2" stroke-linecap="round"/>
+  
+  <!-- 自动化箭头 -->
+  <path d="M44 76 L56 82 L44 88 Z" fill="#0d9488"/>
+  <line x1="56" y1="82" x2="84" y2="82" stroke="#0d9488" stroke-width="3" stroke-linecap="round"/>
+  <path d="M80 78 L84 82 L80 86" stroke="#0d9488" stroke-width="3" stroke-linecap="round" fill="none"/>
+  
+  <!-- 装饰性小圆点 -->
+  <circle cx="20" cy="20" r="3" fill="#14b8a6" opacity="0.6"/>
+  <circle cx="108" cy="108" r="3" fill="#14b8a6" opacity="0.6"/>
+  <circle cx="108" cy="20" r="2" fill="#0d9488" opacity="0.4"/>
+  <circle cx="20" cy="108" r="2" fill="#0d9488" opacity="0.4"/>
+</svg>

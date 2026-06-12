@@ -1,0 +1,1206 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>项目详情 | 产品经理作品集</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #0f172a;
+      color: #fff;
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* 粒子背景 */
+    #particles {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ===== 顶部导航栏（与首页 custom-nav-bar 统一风格）===== */
+    .top-nav {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 64px;
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      transition: background 0.35s ease;
+    }
+
+    .top-nav.scrolled { background: rgba(15, 23, 42, 0.96); }
+
+    .top-nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 16px;
+    }
+
+    .nav-logo {
+      color: #e2e8f0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      user-select: none;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .nav-logo:hover { color: #fff; }
+
+    .nav-divider {
+      width: 1px;
+      height: 20px;
+      background: rgba(255,255,255,0.12);
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 8px;
+      transition: color 0.25s ease, background 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .back-btn:hover {
+      color: #f1f5f9;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .back-btn svg { width: 20px; height: 20px; }
+
+    .nav-title {
+      font-size: 15px;
+      color: #cbd5e1;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 导航栏头像（与首页一致）*/
+    .nav-avatar-wrap {
+      display: flex;
+      align-items: center;
+      margin-left: 16px;
+      flex-shrink: 0;
+    }
+    .nav-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.18);
+      object-fit: cover;
+      background: linear-gradient(135deg, #334155, #1e293b);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .nav-avatar:hover {
+      border-color: rgba(99,102,241,0.6);
+      box-shadow: 0 0 10px rgba(99,102,241,0.3);
+    }
+    .nav-avatar-placeholder {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.18);
+      background: linear-gradient(135deg, #334155, #1e293b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 16px;
+      user-select: none;
+      transition: border-color 0.3s ease;
+    }
+    .nav-avatar-placeholder:hover {
+      border-color: rgba(99,102,241,0.6);
+    }
+
+    @media (max-width: 768px) {
+      .top-nav-inner { padding: 0 16px; }
+      .nav-logo { font-size: 16px; }
+      .nav-title { font-size: 14px; max-width: 160px; }
+      .nav-avatar-wrap { display: none; }
+    }
+
+    /* ===== 主内容区 ===== */
+    .detail-wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 88px 20px 60px;
+    }
+
+    /* 大图预览遮罩 */
+    .detail-lightbox {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.9);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+      cursor: zoom-out;
+    }
+    .detail-lightbox--active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .detail-lightbox img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .detail-lightbox__close {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      color: #fff;
+      font-size: 32px;
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+      background: none;
+      border: none;
+    }
+    .detail-lightbox__close:hover {
+      opacity: 1;
+    }
+
+    /* ===== ① 顶部：标题 + 简介 ===== */
+    .detail-header {
+      margin-bottom: 32px;
+      animation: fadeInUp 0.5s ease forwards;
+    }
+
+    .detail-title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #fff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .detail-role {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: rgba(99, 102, 241, 0.15);
+      color: #8b5cf6;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    /* 技术栈标签 */
+    .detail-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .detail-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      border: 1px solid;
+      transition: all 0.3s ease;
+    }
+
+    .detail-tag:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .detail-tag--frontend {
+      background: rgba(59,130,246,0.12);
+      color: #60a5fa;
+      border-color: rgba(59,130,246,0.25);
+    }
+    .detail-tag--frontend:hover { box-shadow: 0 4px 12px rgba(59,130,246,0.2); }
+
+    .detail-tag--backend {
+      background: rgba(34,197,94,0.12);
+      color: #4ade80;
+      border-color: rgba(34,197,94,0.25);
+    }
+    .detail-tag--backend:hover { box-shadow: 0 4px 12px rgba(34,197,94,0.2); }
+
+    .detail-tag--design {
+      background: rgba(168,85,247,0.12);
+      color: #c084fc;
+      border-color: rgba(168,85,247,0.25);
+    }
+    .detail-tag--design:hover { box-shadow: 0 4px 12px rgba(168,85,247,0.2); }
+
+    .detail-tag--data {
+      background: rgba(245,158,11,0.12);
+      color: #fbbf24;
+      border-color: rgba(245,158,11,0.25);
+    }
+    .detail-tag--data:hover { box-shadow: 0 4px 12px rgba(245,158,11,0.2); }
+
+    .detail-tag--management {
+      background: rgba(99,102,241,0.12);
+      color: #818cf8;
+      border-color: rgba(99,102,241,0.25);
+    }
+    .detail-tag--management:hover { box-shadow: 0 4px 12px rgba(99,102,241,0.2); }
+
+    .detail-tag--default {
+      background: rgba(148,163,184,0.12);
+      color: #94a3b8;
+      border-color: rgba(148,163,184,0.25);
+    }
+
+    /* 项目描述文字 */
+    .detail-desc {
+      color: #94a3b8;
+      font-size: 15px;
+      line-height: 1.8;
+      max-width: 700px;
+    }
+
+    /* 内容区块 */
+    .detail-section {
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      transition: all 0.4s ease;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .detail-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .detail-section:hover {
+      border-color: rgba(99,102,241,0.3);
+      box-shadow: 0 0 20px rgba(99,102,241,0.08);
+    }
+
+    .detail-section-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .detail-section-title .icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .icon-bg { background: rgba(99,102,241,0.2); }
+    .icon-content { background: rgba(34,197,94,0.2); }
+    .icon-result { background: rgba(245,158,11,0.2); }
+
+    .detail-section-content {
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    .detail-section-content.empty {
+      color: #475569;
+      font-style: italic;
+    }
+
+    /* ===== ② 中部：视频/主图 ===== */
+    .detail-video-wrap {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #000;
+      box-shadow: 0 0 24px rgba(99,102,241,0.06);
+    }
+
+    .detail-video-wrap video,
+    .detail-video-wrap iframe {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #000;
+    }
+
+    /* 主界面截图 */
+    .detail-hero-image-wrap {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 0 24px rgba(99,102,241,0.06);
+    }
+
+    .detail-hero-image {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      display: block;
+      background: linear-gradient(135deg, #1e293b, #334155);
+    }
+
+    .detail-hero-placeholder {
+      width: 100%;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border-radius: 14px;
+    }
+
+    /* ===== ③ 底部：截图单栏垂直排列 + 视差渐入动画 ===== */
+    .detail-screenshots-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .detail-screenshot-item {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: linear-gradient(135deg, #1e293b, #334155);
+      cursor: zoom-in;
+      transition: all 0.3s ease;
+      /* 视差渐入初始状态 */
+      opacity: 0;
+      transform: scale(0.8);
+    }
+
+    .detail-screenshot-item.scroll-visible {
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 1s ease-out, transform 1s ease-out;
+    }
+
+    .detail-screenshot-item:hover {
+      border-color: rgba(99,102,241,0.35);
+      box-shadow: 0 0 20px rgba(99,102,241,0.1);
+    }
+
+    .detail-screenshot-item img {
+      width: 100%;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .detail-screenshot-item:hover img {
+      transform: scale(1.02);
+    }
+
+    /* 截图说明文字 */
+    .detail-screenshot-caption {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.5;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* ===== ④ 底部：下一个项目跳转卡片 ===== */
+    .detail-next-project {
+      margin-top: 48px;
+      padding: 24px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s ease;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .detail-next-project.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .detail-next-project:hover {
+      border-color: rgba(99,102,241,0.35);
+      box-shadow: 0 0 24px rgba(99,102,241,0.1);
+    }
+
+    .detail-next-project__thumb {
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #1e293b, #334155);
+    }
+
+    .detail-next-project__thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .detail-next-project__info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .detail-next-project__label {
+      font-size: 12px;
+      color: #8b5cf6;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .detail-next-project__title {
+      font-size: 18px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .detail-next-project__role {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    /* 跟随鼠标的圆形发光箭头 */
+    .detail-next-project__arrow {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      box-shadow: 0 0 16px rgba(99,102,241,0.4);
+      z-index: 2;
+    }
+
+    .detail-next-project:hover .detail-next-project__arrow {
+      opacity: 1;
+    }
+
+    .detail-next-project__arrow svg {
+      width: 18px;
+      height: 18px;
+      color: #fff;
+    }
+
+    @media (max-width: 768px) {
+      .detail-next-project { padding: 16px; gap: 14px; }
+      .detail-next-project__thumb { width: 60px; height: 60px; border-radius: 10px; }
+      .detail-next-project__title { font-size: 16px; }
+    }
+
+    /* ========== 项目成果要点列表 ========== */
+    .detail-result-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .detail-result-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.7;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .detail-result-list li:last-child {
+      border-bottom: none;
+    }
+
+    .detail-result-icon {
+      color: #8b5cf6;
+      font-size: 12px;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    /* 淡入动画 */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .detail-title { font-size: 26px; }
+      .detail-section { padding: 18px 20px; }
+      .detail-hero-image { max-height: 280px; }
+    }
+
+    /* 加载动画 */
+    .loading-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #8b5cf6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      margin-top: 16px;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    /* 错误状态 */
+    .error-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      text-align: center;
+    }
+
+    .error-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+
+    .error-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .error-desc {
+      color: #64748b;
+      margin-bottom: 24px;
+    }
+
+    .error-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      text-decoration: none;
+      font-size: 15px;
+      transition: all 0.3s;
+    }
+
+    .error-back-btn:hover {
+      box-shadow: 0 4px 20px rgba(99,102,241,0.4);
+      transform: translateY(-2px);
+    }
+
+    /* 页脚 */
+    .detail-footer {
+      text-align: center;
+      padding: 30px 0;
+      color: #475569;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- 粒子背景 -->
+<canvas id="particles"></canvas>
+
+<!-- 顶部导航（与首页统一风格）-->
+<nav class="top-nav" id="topNav">
+  <div class="top-nav-inner">
+    <a class="nav-logo" href="/">个人作品集</a>
+    <div class="nav-divider"></div>
+    <a class="back-btn" href="/" id="backBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      返回列表
+    </a>
+    <span class="nav-title" id="navTitle">项目详情</span>
+    <div style="flex:1;"></div>
+    <div class="nav-avatar-wrap" id="navAvatarWrap">
+      <div class="nav-avatar-placeholder">&#9787;</div>
+    </div>
+  </div>
+</nav>
+
+<!-- 主内容 -->
+<div class="detail-wrapper" id="detailWrapper">
+  <!-- 加载状态 -->
+  <div class="loading-container" id="loadingState">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">加载项目中...</p>
+  </div>
+</div>
+
+<!-- 页脚 -->
+<div class="detail-footer">
+  Powered by 个人作品集系统
+</div>
+
+<script>
+// ==================== 星空粒子背景效果 ====================
+(function() {
+  const canvas = document.getElementById('particles');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  const PARTICLE_COUNT = 200;
+  const particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // 初始化粒子
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const isBlue = Math.random() < 0.15;
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 0.5 + Math.random() * 1.5,
+      color: isBlue ? '136,204,255' : '255,255,255',
+      baseAlpha: 0.3 + Math.random() * 0.5,
+      alpha: 0,
+      // 闪烁参数
+      twinkleSpeed: 0.003 + Math.random() * 0.008,
+      twinkleOffset: Math.random() * Math.PI * 2,
+      // 漂移参数
+      driftX: (Math.random() - 0.5) * 0.15,
+      driftY: 0.05 + Math.random() * 0.15,
+      // 随机晃动
+      wobbleAmp: Math.random() * 0.3,
+      wobbleSpeed: 0.001 + Math.random() * 0.003,
+      wobbleOffset: Math.random() * Math.PI * 2
+    });
+  }
+
+  // 深蓝渐变背景
+  function drawBackground() {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#0a0e17');
+    grad.addColorStop(1, '#141a28');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function animate(t) {
+    requestAnimationFrame(animate);
+    drawBackground();
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+
+      // 呼吸式闪烁
+      p.alpha = p.baseAlpha + Math.sin(t * p.twinkleSpeed + p.twinkleOffset) * 0.25;
+      p.alpha = Math.max(0.05, Math.min(1, p.alpha));
+
+      // 缓慢漂移 + 轻微晃动
+      const wobble = Math.sin(t * p.wobbleSpeed + p.wobbleOffset) * p.wobbleAmp;
+      p.x += p.driftX + wobble;
+      p.y += p.driftY;
+
+      // 超出边界循环
+      if (p.y > H + 5) { p.y = -5; p.x = Math.random() * W; }
+      if (p.x < -5) p.x = W + 5;
+      if (p.x > W + 5) p.x = -5;
+
+      // 绘制粒子（柔和圆点）
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + p.color + ',' + p.alpha.toFixed(3) + ')';
+      ctx.fill();
+    }
+  }
+
+  requestAnimationFrame(animate);
+})();
+
+// ==================== 项目详情加载 ====================
+function getProjectId() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('id');
+}
+
+async function loadProjectDetail() {
+  const id = getProjectId();
+  const wrapper = document.getElementById('detailWrapper');
+
+  if (!id) {
+    showError('项目不存在', '未找到项目ID，请从首页重新进入', false);
+    return;
+  }
+
+  // 显示加载状态
+  wrapper.innerHTML = '<div class="loading-container"><div class="loading-spinner"></div><p class="loading-text">加载项目中...</p></div>';
+
+  try {
+    const res = await fetch('/api/project/' + id);
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status);
+    }
+    const result = await res.json();
+    if (result.code !== 200 || !result.data) {
+      showError('项目不存在', '找不到该项目，可能已被删除', false);
+      return;
+    }
+    renderProject(result.data);
+  } catch (e) {
+    console.error('加载项目详情失败:', e);
+    showError('加载失败', '网络错误，请稍后重试', true);
+  }
+}
+
+function showError(title, desc, canRetry) {
+  const wrapper = document.getElementById('detailWrapper');
+  const retryBtn = canRetry
+    ? '<button class="error-back-btn" onclick="loadProjectDetail()" style="border:none;cursor:pointer;margin-right:12px;">🔄 重新加载</button>'
+    : '';
+  wrapper.innerHTML = '<div class="error-container">'
+    + '<div class="error-icon">😕</div>'
+    + '<div class="error-title">' + title + '</div>'
+    + '<div class="error-desc">' + desc + '</div>'
+    + '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">'
+    + retryBtn
+    + '<a class="error-back-btn" href="/">← 返回首页</a>'
+    + '</div></div>';
+}
+
+// 图片列表（用于截图展示和大图预览）
+let carouselImages = [];
+
+async function renderProject(project) {
+  const wrapper = document.getElementById('detailWrapper');
+
+  // 更新页面标题
+  document.title = project.title + ' | 项目详情';
+  document.getElementById('navTitle').textContent = project.title;
+
+  // 获取图片列表
+  carouselImages = (project.images && project.images.length > 0) ? project.images : (project.imgUrl ? [project.imgUrl] : []);
+
+  // ========== ① 项目简介区 ==========
+  // 技术栈标签 - 根据项目内容智能匹配
+  const tags = generateTags(project);
+  const tagsHtml = tags.length > 0
+    ? '<div class="detail-tags">' + tags.map(t => '<span class="detail-tag detail-tag--' + t.type + '">' + t.label + '</span>').join('') + '</div>'
+    : '';
+
+  // 项目描述
+  const descHtml = project.background && project.background.trim()
+    ? '<div class="detail-desc">' + escapeHtml(project.background) + '</div>'
+    : '';
+
+  // 项目成果要点列表（带图标）
+  let resultListHtml = '';
+  if (project.result && project.result.trim()) {
+    const lines = project.result.split('\n').filter(l => l.trim());
+    resultListHtml = '<ul class="detail-result-list">'
+      + lines.map(line => {
+          const text = line.replace(/^\d+[.、)\]]\s*/, '').trim();
+          return '<li><span class="detail-result-icon">✦</span><span>' + escapeHtml(text) + '</span></li>';
+        }).join('')
+      + '</ul>';
+  } else {
+    resultListHtml = '<div class="detail-section-content empty">暂无项目成果信息</div>';
+  }
+
+  // ========== ② 演示/截图区 ==========
+  let demoHtml = '';
+  if (project.videoUrl && project.videoUrl.trim()) {
+    // 有视频：嵌入视频
+    const isYoutube = project.videoUrl.includes('youtube.com') || project.videoUrl.includes('youtu.be');
+    const isBilibili = project.videoUrl.includes('bilibili.com');
+    if (isYoutube) {
+      const ytId = extractYoutubeId(project.videoUrl);
+      demoHtml = '<div class="detail-section detail-demo-section"><div class="detail-section-title"><span class="icon icon-bg">🎬</span>演示视频</div><div class="detail-video-wrap"><iframe src="https://www.youtube.com/embed/' + ytId + '" frameborder="0" allowfullscreen></iframe></div></div>';
+    } else if (isBilibili) {
+      const bvId = extractBilibiliId(project.videoUrl);
+      demoHtml = '<div class="detail-section detail-demo-section"><div class="detail-section-title"><span class="icon icon-bg">🎬</span>演示视频</div><div class="detail-video-wrap"><iframe src="https://player.bilibili.com/player.html?bvid=' + bvId + '" frameborder="0" allowfullscreen></iframe></div></div>';
+    } else {
+      demoHtml = '<div class="detail-section detail-demo-section"><div class="detail-section-title"><span class="icon icon-bg">🎬</span>演示视频</div><div class="detail-video-wrap"><video controls preload="metadata"><source src="' + escapeHtml(project.videoUrl) + '">您的浏览器不支持视频播放</video></div></div>';
+    }
+  } else if (carouselImages.length > 0) {
+    // 无视频：显示主界面截图
+    demoHtml = '<div class="detail-section detail-demo-section"><div class="detail-section-title"><span class="icon icon-bg">🖼️</span>项目主界面</div><div class="detail-hero-image-wrap"><img class="detail-hero-image" src="' + carouselImages[0] + '" alt="' + escapeHtml(project.title) + '" onerror="this.outerHTML=&quot;<div class=detail-hero-placeholder><svg width=64 height=64 viewBox=&apos;0 0 24 24&apos; fill=none stroke=rgba(255,255,255,0.15) stroke-width=1.5><rect x=3 y=3 width=18 height=18 rx=2 /><circle cx=8.5 cy=8.5 r=1.5 /><path d=m21,15-5-5L5,21 /></svg></div>&quot;"></div></div>';
+  }
+
+  // ========== ③ 截图展示区（单栏垂直排列 + 视差渐入） ==========
+  let screenshotsHtml = '';
+  const screenshotImages = carouselImages;
+  if (screenshotImages.length > 0) {
+    const shotsGrid = screenshotImages.map((url, idx) => {
+      return '<div class="detail-screenshot-item" data-idx="' + idx + '">'
+        + '<img src="' + url + '" alt="截图' + (idx + 1) + '" loading="lazy" onerror="this.parentElement.style.display=\'none\'">'
+        + '<div class="detail-screenshot-caption">界面截图 ' + (idx + 1) + '</div>'
+        + '</div>';
+    }).join('');
+    screenshotsHtml = '<div class="detail-section detail-screenshots-section"><div class="detail-section-title"><span class="icon icon-content">📸</span>界面截图</div><div class="detail-screenshots-list">' + shotsGrid + '</div></div>';
+  }
+
+  // ========== ④ 底部：下一个项目跳转卡片 ==========
+  let nextProjectHtml = '';
+  try {
+    const allRes = await fetch('/api/project');
+    if (allRes.ok) {
+      const allResult = await allRes.json();
+      if (allResult.code === 200 && allResult.data && allResult.data.length > 1) {
+        const allProjects = allResult.data;
+        const currentIdx = allProjects.findIndex(p => p.id == project.id);
+        if (currentIdx !== -1) {
+          const nextIdx = (currentIdx + 1) % allProjects.length;
+          const nextP = allProjects[nextIdx];
+          const nextThumb = (nextP.images && nextP.images.length > 0) ? nextP.images[0] : (nextP.imgUrl || '');
+          const thumbHtml = nextThumb
+            ? '<div class="detail-next-project__thumb"><img src="' + nextThumb + '" alt="' + escapeHtml(nextP.title) + '" onerror="this.parentElement.remove()"></div>'
+            : '<div class="detail-next-project__thumb"></div>';
+          nextProjectHtml = '<a class="detail-next-project" href="/project-detail.html?id=' + nextP.id + '" id="nextProjectCard">'
+            + thumbHtml
+            + '<div class="detail-next-project__info">'
+            + '<div class="detail-next-project__label">下一个项目</div>'
+            + '<div class="detail-next-project__title">' + escapeHtml(nextP.title) + '</div>'
+            + '<div class="detail-next-project__role">' + escapeHtml(nextP.role || '') + '</div>'
+            + '</div>'
+            + '<div class="detail-next-project__arrow" id="nextProjectArrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>'
+            + '</a>';
+        }
+      }
+    }
+  } catch(e) {
+    console.error('获取下一个项目失败:', e);
+  }
+
+  // ========== 组装页面 ==========
+  wrapper.innerHTML = ''
+    // ① 项目简介区
+    + '<div class="detail-header">'
+    + '<h1 class="detail-title">' + escapeHtml(project.title) + '</h1>'
+    + '<div class="detail-role">👤 ' + escapeHtml(project.role) + '</div>'
+    + tagsHtml
+    + descHtml
+    + '</div>'
+    // 项目成果要点列表
+    + '<div class="detail-section"><div class="detail-section-title"><span class="icon icon-result">🏆</span>项目成果</div>' + resultListHtml + '</div>'
+    // ② 演示/截图区
+    + demoHtml
+    // ③ 截图展示区
+    + screenshotsHtml
+    // ④ 下一个项目跳转卡片
+    + nextProjectHtml
+    // 大图预览遮罩
+    + '<div class="detail-lightbox" id="detailLightbox"><button class="detail-lightbox__close" id="detailLightboxClose">&times;</button><img id="detailLightboxImg" src="" alt="大图预览"></div>';
+
+  // ========== 绑定截图点击大图 ==========
+  const screenshotItems = wrapper.querySelectorAll('.detail-screenshot-item');
+  screenshotItems.forEach(item => {
+    item.addEventListener('click', function() {
+      const img = this.querySelector('img');
+      if (img && img.src) {
+        openDetailLightbox(img.src);
+      }
+    });
+  });
+
+  // ========== 大图预览 ==========
+  function openDetailLightbox(src) {
+    const lb = document.getElementById('detailLightbox');
+    const lbImg = document.getElementById('detailLightboxImg');
+    if (lb && lbImg) {
+      lbImg.src = src;
+      lb.classList.add('detail-lightbox--active');
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  const lightbox = document.getElementById('detailLightbox');
+  const lightboxClose = document.getElementById('detailLightboxClose');
+  if (lightboxClose) lightboxClose.addEventListener('click', () => {
+    lightbox.classList.remove('detail-lightbox--active');
+    document.body.style.overflow = '';
+  });
+  if (lightbox) lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) {
+      lightbox.classList.remove('detail-lightbox--active');
+      document.body.style.overflow = '';
+    }
+  });
+
+  // ========== 入场动画（IntersectionObserver） ==========
+  const animElements = wrapper.querySelectorAll('.detail-section');
+  if ('IntersectionObserver' in window) {
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          sectionObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    animElements.forEach((el, i) => {
+      el.style.transitionDelay = (i * 0.08) + 's';
+      sectionObserver.observe(el);
+    });
+  } else {
+    animElements.forEach(el => el.classList.add('visible'));
+  }
+
+  // ========== 截图视差渐入动画（scale:0.8→1, opacity:0→1） ==========
+  // 复用上方已声明的 screenshotItems
+  if ('IntersectionObserver' in window && screenshotItems.length > 0) {
+    const scrollObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('scroll-visible');
+          scrollObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    screenshotItems.forEach((el, i) => {
+      el.style.transitionDelay = (i * 0.1) + 's';
+      scrollObserver.observe(el);
+    });
+  } else {
+    screenshotItems.forEach(el => el.classList.add('scroll-visible'));
+  }
+
+  // ========== 跳转卡片入场动画 ==========
+  const nextCard = document.getElementById('nextProjectCard');
+  if (nextCard && 'IntersectionObserver' in window) {
+    const nextObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          nextObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    nextObserver.observe(nextCard);
+  } else if (nextCard) {
+    nextCard.classList.add('visible');
+  }
+
+  // ========== 跳转卡片跟随鼠标箭头交互 ==========
+  if (nextCard) {
+    const arrow = document.getElementById('nextProjectArrow');
+    nextCard.addEventListener('mouseenter', function() {
+      if (arrow) arrow.style.opacity = '1';
+    });
+    nextCard.addEventListener('mouseleave', function() {
+      if (arrow) {
+        arrow.style.opacity = '0';
+        arrow.style.left = '';
+        arrow.style.top = '';
+      }
+    });
+    nextCard.addEventListener('mousemove', function(e) {
+      if (!arrow) return;
+      var rect = nextCard.getBoundingClientRect();
+      var mx = e.clientX - rect.left;
+      var my = e.clientY - rect.top;
+      var size = 40;
+      var pad = 6;
+      var tx = mx + 16;
+      var ty = my - 16;
+      var maxX = rect.width - size - pad;
+      var maxY = rect.height - size - pad;
+      tx = Math.max(pad, Math.min(tx, maxX));
+      ty = Math.max(pad, Math.min(ty, maxY));
+      arrow.style.left = tx + 'px';
+      arrow.style.top = ty + 'px';
+    });
+  }
+}
+
+/**
+ * 根据项目内容智能生成技术栈标签
+ */
+function generateTags(project) {
+  const tags = [];
+  const text = ((project.title || '') + ' ' + (project.content || '') + ' ' + (project.background || '')).toLowerCase();
+
+  const tagMap = [
+    { keywords: ['react', 'vue', '前端', 'ui', '界面', '小程序', 'h5', 'css', 'html'], label: '前端开发', type: 'frontend' },
+    { keywords: ['node', 'java', 'python', '后端', 'api', '服务端', '微服务', '数据库'], label: '后端开发', type: 'backend' },
+    { keywords: ['设计', 'ux', 'ui', '原型', '交互', 'figma', 'sketch', '视觉'], label: '产品设计', type: 'design' },
+    { keywords: ['数据', '分析', 'bi', '报表', '看板', '大数据', 'etl'], label: '数据分析', type: 'data' },
+    { keywords: ['产品', '需求', '迭代', '敏捷', 'scrum', '项目管理', '产品经理'], label: '产品管理', type: 'management' },
+    { keywords: ['iot', '设备', '传感器', '嵌入式', '硬件'], label: 'IoT', type: 'backend' },
+    { keywords: ['saas', '云', '云计算', '平台'], label: 'SaaS', type: 'frontend' },
+    { keywords: ['mes', '制造', '生产', '车间', '工单'], label: 'MES', type: 'management' },
+    { keywords: ['ems', '能源', '节能', '能耗'], label: 'EMS', type: 'data' },
+  ];
+
+  tagMap.forEach(rule => {
+    if (rule.keywords.some(kw => text.includes(kw))) {
+      tags.push({ label: rule.label, type: rule.type });
+    }
+  });
+
+  // 至少返回一个标签
+  if (tags.length === 0) {
+    tags.push({ label: '产品设计', type: 'default' });
+  }
+
+  return tags;
+}
+
+/**
+ * 提取YouTube视频ID
+ */
+function extractYoutubeId(url) {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return match ? match[1] : '';
+}
+
+/**
+ * 提取Bilibili BV号
+ */
+function extractBilibiliId(url) {
+  const match = url.match(/bilibili\.com\/video\/([a-zA-Z0-9]+)/);
+  return match ? match[1] : '';
+}
+
+// ========== 导航栏滚动效果 ==========
+window.addEventListener('scroll', function() {
+  const nav = document.getElementById('topNav');
+  if (nav) {
+    if (window.scrollY > 40) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  }
+}, { passive: true });
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ========== 导航栏头像加载（与首页一致）==========
+function loadNavAvatar() {
+  fetch('/api/site/config')
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      var config = data.code === 200 ? data.data : {};
+      if (config && config.avatar) {
+        var wrap = document.getElementById('navAvatarWrap');
+        if (wrap) {
+          var img = document.createElement('img');
+          img.className = 'nav-avatar';
+          img.src = config.avatar + '?t=' + Date.now();
+          img.alt = '头像';
+          img.onerror = function() {
+            wrap.innerHTML = '<div class="nav-avatar-placeholder">&#9787;</div>';
+          };
+          wrap.innerHTML = '';
+          wrap.appendChild(img);
+        }
+      }
+    })
+    .catch(function() {});
+}
+loadNavAvatar();
+
+// 页面加载
+loadProjectDetail();
+</script>
+</body>
+</html>

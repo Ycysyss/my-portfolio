@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网站配置 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+  <style>
+    .avatar-upload-area {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 16px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      border: 1px dashed rgba(255,255,255,0.12);
+    }
+    .avatar-upload-preview {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.15);
+      background: linear-gradient(135deg, #334155, #1e293b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.3s ease;
+    }
+    .avatar-upload-preview:hover {
+      border-color: rgba(99,102,241,0.5);
+    }
+    .avatar-upload-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .avatar-upload-preview-placeholder {
+      color: #64748b;
+      font-size: 28px;
+      user-select: none;
+    }
+    .avatar-upload-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .avatar-upload-status {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .avatar-upload-status.success {
+      color: #22c55e;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- 侧边栏 -->
+    <nav class="admin-sidebar">
+      <div class="admin-sidebar__logo">
+        <h1>后台管理</h1>
+        <p>个人作品集管理系统</p>
+      </div>
+      <div class="admin-sidebar__nav">
+        <a href="/admin/config.html" class="admin-sidebar__item admin-sidebar__item--active">
+          <span class="admin-sidebar__icon">&#9881;</span>网站配置
+        </a>
+        <a href="/admin/projects.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128295;</span>项目配置
+        </a>
+        <a href="/admin/showcase.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127912;</span>项目作品集
+        </a>
+        <a href="/admin/match.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127919;</span>匹配记录
+        </a>
+        <a href="/admin/apply.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128203;</span>投递跟踪
+        </a>
+        <a href="/admin/boss-sync.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128229;</span>Boss投递同步
+        </a>
+        <a href="/admin/job-gantt.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128200;</span>投递进度可视化
+        </a>
+      </div>
+      <div class="admin-sidebar__footer">
+        <button class="admin-sidebar__logout" id="logoutBtn">&#128682; 退出登录</button>
+      </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="admin-main">
+      <header class="admin-header">
+        <h2 class="admin-header__title">网站配置</h2>
+        <span class="admin-header__user">管理员</span>
+      </header>
+      <div class="admin-content">
+        <div class="admin-card">
+          <h3 class="admin-card__title">个人信息配置</h3>
+          <form class="admin-form" id="configForm">
+            <div class="admin-form__group">
+              <label class="admin-form__label">头像</label>
+              <input type="hidden" id="avatarUrl" value="">
+              <input type="file" id="avatarFile" accept=".png,.jpg,.jpeg" style="display:none;">
+              <div class="avatar-upload-area">
+                <div class="avatar-upload-preview" id="avatarPreviewBox">
+                  <span class="avatar-upload-preview-placeholder" id="avatarPlaceholder">&#9787;</span>
+                  <img id="avatarPreviewImg" src="" alt="" style="display:none;">
+                </div>
+                <div class="avatar-upload-actions">
+                  <button type="button" class="admin-btn admin-btn--secondary" id="selectAvatarBtn">选择图片</button>
+                  <span class="avatar-upload-status" id="avatarStatus">支持 PNG / JPG / JPEG，不超过 5MB</span>
+                </div>
+              </div>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">姓名</label>
+              <input class="admin-form__input" type="text" id="name" placeholder="请输入姓名">
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">职位头衔</label>
+              <input class="admin-form__input" type="text" id="title" placeholder="如：产品经理">
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">个人简介</label>
+              <textarea class="admin-form__textarea" id="intro" placeholder="请输入个人简介"></textarea>
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">邮箱</label>
+              <input class="admin-form__input" type="email" id="email" placeholder="请输入邮箱">
+            </div>
+            <div class="admin-form__group">
+              <label class="admin-form__label">微信号</label>
+              <input class="admin-form__input" type="text" id="wechat" placeholder="请输入微信号">
+            </div>
+            <button class="admin-btn admin-btn--primary" type="submit">保存配置</button>
+          </form>
+        </div>
+
+        <!-- 简历上传 -->
+        <div class="admin-card" style="margin-top:20px;">
+          <h3 class="admin-card__title">简历上传</h3>
+          <div class="admin-form__group">
+            <label class="admin-form__label">上传简历（PDF格式）</label>
+            <input class="admin-form__input" type="file" id="resumeFile" accept="application/pdf" style="padding:8px;">
+          </div>
+          <div id="resumeStatus" style="margin:8px 0;font-size:13px;color:#94a3b8;"></div>
+          <button class="admin-btn admin-btn--primary" id="uploadResumeBtn">上传简历</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      // ========== 公共函数 ==========
+      function adminFetch(url, options) {
+        options = options || {};
+        var token = localStorage.getItem('admin_token');
+        if (token) {
+          options.headers = options.headers || {};
+          options.headers['Authorization'] = 'Bearer ' + token;
+        }
+        return fetch(url, options).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 401) {
+            localStorage.removeItem('admin_token');
+            window.location.href = '/admin/login.html';
+            return Promise.reject(data);
+          }
+          return data;
+        });
+      }
+
+      function showToast(msg, type) {
+        type = type || 'success';
+        var toast = document.createElement('div');
+        toast.className = 'admin-toast admin-toast--' + type;
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 2500);
+      }
+
+      function handleLogout() {
+        adminFetch('/api/admin/logout', { method: 'POST' }).finally(function() {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/admin/login.html';
+        });
+      }
+
+      // ========== 登录校验 ==========
+      if (!localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
+      // ========== 退出登录 ==========
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+      // ========== 加载配置 ==========
+      function loadConfig() {
+        adminFetch('/api/admin/config').then(function(data) {
+          if (data.code === 200 && data.data) {
+            document.getElementById('name').value = data.data.name || '';
+            document.getElementById('title').value = data.data.title || '';
+            document.getElementById('intro').value = data.data.intro || '';
+            document.getElementById('email').value = data.data.email || '';
+            document.getElementById('wechat').value = data.data.wechat || '';
+            document.getElementById('avatarUrl').value = data.data.avatar || '';
+
+            // 如果有头像URL，显示预览
+            if (data.data.avatar) {
+              var previewImg = document.getElementById('avatarPreviewImg');
+              previewImg.src = data.data.avatar;
+              previewImg.style.display = 'block';
+              document.getElementById('avatarPlaceholder').style.display = 'none';
+            }
+          }
+        });
+      }
+
+      loadConfig();
+
+      // ========== 头像上传处理 ==========
+      document.getElementById('selectAvatarBtn').addEventListener('click', function() {
+        document.getElementById('avatarFile').click();
+      });
+
+      document.getElementById('avatarFile').addEventListener('change', function(e) {
+        var file = e.target.files[0];
+        if (!file) return;
+
+        // 校验格式
+        var allowedTypes = ['image/png', 'image/jpg', 'image/jpeg'];
+        if (allowedTypes.indexOf(file.type) === -1) {
+          showToast('仅支持 PNG / JPG / JPEG 格式', 'error');
+          e.target.value = '';
+          return;
+        }
+        // 校验大小
+        if (file.size > 5 * 1024 * 1024) {
+          showToast('图片大小不能超过 5MB', 'error');
+          e.target.value = '';
+          return;
+        }
+
+        // 本地预览
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          var previewImg = document.getElementById('avatarPreviewImg');
+          previewImg.src = ev.target.result;
+          previewImg.style.display = 'block';
+          document.getElementById('avatarPlaceholder').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+
+        // 立即上传到服务器
+        uploadAvatarFile(file);
+      });
+
+      // 上传头像到服务器
+      function uploadAvatarFile(file) {
+        var formData = new FormData();
+        formData.append('avatar', file);
+
+        var statusEl = document.getElementById('avatarStatus');
+        statusEl.textContent = '上传中...';
+        statusEl.className = 'avatar-upload-status';
+
+        var token = localStorage.getItem('admin_token');
+        fetch('/api/admin/avatar/upload', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: formData
+        }).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 200) {
+            var avatarUrl = data.data.url;
+            document.getElementById('avatarUrl').value = avatarUrl;
+            // 用服务器返回的URL替换本地预览
+            document.getElementById('avatarPreviewImg').src = avatarUrl;
+            statusEl.textContent = '上传成功';
+            statusEl.className = 'avatar-upload-status success';
+            showToast('头像上传成功');
+          } else {
+            showToast(data.msg || '头像上传失败', 'error');
+            statusEl.textContent = '上传失败，请重试';
+            statusEl.className = 'avatar-upload-status';
+          }
+        }).catch(function() {
+          showToast('头像上传失败', 'error');
+          statusEl.textContent = '上传失败，请重试';
+          statusEl.className = 'avatar-upload-status';
+        });
+      }
+
+      // ========== 保存配置 ==========
+      document.getElementById('configForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        var payload = {
+          name: document.getElementById('name').value.trim(),
+          title: document.getElementById('title').value.trim(),
+          intro: document.getElementById('intro').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          wechat: document.getElementById('wechat').value.trim(),
+          avatar: document.getElementById('avatarUrl').value.trim()
+        };
+
+        adminFetch('/api/admin/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('保存成功');
+          } else {
+            showToast(data.msg || '保存失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      });
+
+      // ========== 简历上传 ==========
+      document.getElementById('uploadResumeBtn').addEventListener('click', function() {
+        var fileInput = document.getElementById('resumeFile');
+        var statusEl = document.getElementById('resumeStatus');
+
+        if (!fileInput.files || !fileInput.files.length) {
+          showToast('请选择PDF文件', 'error');
+          return;
+        }
+
+        var file = fileInput.files[0];
+        if (file.type !== 'application/pdf') {
+          showToast('仅支持PDF格式', 'error');
+          return;
+        }
+
+        var formData = new FormData();
+        formData.append('resume', file);
+
+        statusEl.textContent = '上传中...';
+
+        var token = localStorage.getItem('admin_token');
+        fetch('/api/admin/resume/upload', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: formData
+        }).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 200) {
+            showToast('简历上传成功');
+            statusEl.textContent = '已上传：' + (data.data.url || '/uploads/resume.pdf');
+          } else {
+            showToast(data.msg || '上传失败', 'error');
+            statusEl.textContent = '';
+          }
+        }).catch(function() {
+          showToast('上传失败', 'error');
+          statusEl.textContent = '';
+        });
+      });
+
+      // 检查是否已有简历
+      (function checkResume() {
+        var statusEl = document.getElementById('resumeStatus');
+        fetch('/uploads/resume.pdf', { method: 'HEAD' }).then(function(res) {
+          if (res.ok) {
+            statusEl.textContent = '当前已有简历文件，可重新上传替换';
+          }
+        }).catch(function() {});
+      })();
+    })();
+  </script>
+</body>
+</html>

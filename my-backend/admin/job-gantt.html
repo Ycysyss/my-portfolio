@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>投递进度可视化 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+  <!-- ==================== 第一段：样式CSS（jobGantt_ 命名空间隔离） ==================== -->
+  <style>
+    /* -- 页面头部 -- */
+    .jobGantt_page-header {
+      padding: 24px 0 8px;
+      border-bottom: 1px solid #f0f0f0;
+      margin-bottom: 20px;
+    }
+    .jobGantt_page-header h2 { font-size: 20px; font-weight: 700; color: #1a1a2e; }
+    .jobGantt_page-header p { font-size: 13px; color: #999; margin-top: 4px; }
+
+    /* -- 筛选提示条 -- */
+    .jobGantt_filter-bar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; margin-bottom: 16px;
+      background: #f8fbff; border-radius: 8px;
+      border: 1px solid #e3f2fd; font-size: 13px; color: #555;
+    }
+    .jobGantt_filter-bar__label { font-weight: 500; color: #1a1a2e; }
+    .jobGantt_filter-bar__tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500;
+    }
+    .jobGantt_filter-bar__reset {
+      margin-left: auto; padding: 4px 14px;
+      border-radius: 6px; font-size: 12px; cursor: pointer;
+      background: transparent; border: 1px solid #d9d9d9; color: #666;
+      transition: all 0.3s;
+    }
+    .jobGantt_filter-bar__reset:hover { border-color: #4fc3f7; color: #4fc3f7; }
+
+    /* -- 图表卡片 -- */
+    .jobGantt_chart-card {
+      background: #fff; border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 24px; margin-bottom: 20px;
+    }
+    .jobGantt_chart-card__title {
+      font-size: 15px; font-weight: 600; color: #1a1a2e;
+      margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0;
+    }
+
+    /* -- 饼图容器 -- */
+    #jobGantt_pieChart { width: 100%; height: 320px; }
+
+    /* -- 时间线容器 -- */
+    #jobGantt_timelineChart { width: 100%; height: 360px; }
+
+    /* -- 空状态 -- */
+    .jobGantt_empty {
+      text-align: center; padding: 60px 20px; color: #999; font-size: 14px;
+    }
+    .jobGantt_empty__icon { font-size: 40px; margin-bottom: 12px; }
+
+    /* -- 响应式 -- */
+    @media (max-width: 768px) {
+      #jobGantt_pieChart { height: 260px; }
+      #jobGantt_timelineChart { height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- 侧边栏 -->
+    <nav class="admin-sidebar">
+      <div class="admin-sidebar__logo">
+        <h1>后台管理</h1>
+        <p>个人作品集管理系统</p>
+      </div>
+      <div class="admin-sidebar__nav">
+        <a href="/admin/config.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#9881;</span>网站配置
+        </a>
+        <a href="/admin/projects.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128295;</span>项目配置
+        </a>
+        <a href="/admin/showcase.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127912;</span>项目作品集
+        </a>
+        <a href="/admin/match.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127919;</span>匹配记录
+        </a>
+        <a href="/admin/apply.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128203;</span>投递跟踪
+        </a>
+        <a href="/admin/boss-sync.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128229;</span>Boss投递同步
+        </a>
+        <a href="/admin/job-gantt.html" class="admin-sidebar__item admin-sidebar__item--active">
+          <span class="admin-sidebar__icon">&#128200;</span>投递进度可视化
+        </a>
+      </div>
+      <div class="admin-sidebar__footer">
+        <button class="admin-sidebar__logout" onclick="localStorage.removeItem('admin_token');window.location.href='/admin/login.html'">&#128682; 退出登录</button>
+      </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="admin-main">
+      <header class="admin-header">
+        <h2 class="admin-header__title">投递进度可视化</h2>
+        <span class="admin-header__user">管理员</span>
+      </header>
+      <div class="admin-content">
+
+        <!-- ==================== 第二段：HTML容器 ==================== -->
+
+        <!-- 页面标题 -->
+        <div class="jobGantt_page-header">
+          <h2>岗位投递进度看板</h2>
+          <p>可视化展示投递状态分布与时间进度，点击饼图可联动筛选时间线</p>
+        </div>
+
+        <!-- 筛选提示条 -->
+        <div class="jobGantt_filter-bar" id="jobGantt_filterBar" style="display:none">
+          <span class="jobGantt_filter-bar__label">当前筛选：</span>
+          <span class="jobGantt_filter-bar__tag" id="jobGantt_filterTag"></span>
+          <button class="jobGantt_filter-bar__reset" id="jobGantt_resetBtn">重置全部</button>
+        </div>
+
+        <!-- 上半部分：饼图 -->
+        <div class="jobGantt_chart-card">
+          <div class="jobGantt_chart-card__title">投递状态分布</div>
+          <div id="jobGantt_pieChart"></div>
+        </div>
+
+        <!-- 下半部分：横向时间线 -->
+        <div class="jobGantt_chart-card">
+          <div class="jobGantt_chart-card__title">投递时间线</div>
+          <div id="jobGantt_timelineChart"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 第三段：JS逻辑代码（IIFE封装，jobGantt_ 前缀隔离） ==================== -->
+  <script>
+  (function() {
+    'use strict';
+
+    // ==================== 求职进度状态配色映射（7种，与BOSS投递同步页面统一） ====================
+    var jobGantt_STATUS_MAP = {
+      '已投递':  { color: '#1976D2', bgLight: 'rgba(25,118,210,0.12)' },
+      '被查看':  { color: '#303F9F', bgLight: 'rgba(48,63,159,0.12)' },
+      '有意向':  { color: '#7B1FA2', bgLight: 'rgba(123,31,162,0.12)' },
+      '沟通中':  { color: '#0097A7', bgLight: 'rgba(0,151,167,0.12)' },
+      '面试中':  { color: '#E65100', bgLight: 'rgba(230,81,0,0.12)' },
+      '已Offer': { color: '#2E7D32', bgLight: 'rgba(46,125,50,0.12)' },
+      '已拒绝':  { color: '#C62828', bgLight: 'rgba(198,40,40,0.12)' }
+    };
+
+    // 状态key到中文标签的映射
+    var jobGantt_APPLY_STATUS_LABEL = {
+      applied: '已投递', viewing: '被查看', interested: '有意向',
+      chatting: '沟通中', interview: '面试中', offer: '已Offer', rejected: '已拒绝'
+    };
+
+    // 状态排序顺序（与进度百分比对应）
+    var jobGantt_APPLY_STATUS_ORDER = ['applied', 'viewing', 'interested', 'chatting', 'interview', 'offer', 'rejected'];
+
+    // 进度百分比映射（已投递=10% → 已Offer/已拒绝=100%）
+    var jobGantt_APPLY_STATUS_PROGRESS = {
+      applied: 10, viewing: 20, interested: 35, chatting: 50, interview: 70, offer: 100, rejected: 100
+    };
+
+    // 状态key → 对应的时间字段名映射（与后端Model一致）
+    var jobGantt_STATUS_TIME_FIELD_MAP = {
+      applied: 'appliedTime', viewing: 'viewingTime', interested: 'interestedTime',
+      chatting: 'chattingTime', interview: 'interviewTime', offer: 'offerTime', rejected: 'rejectedTime'
+    };
+
+    // ==================== 实时数据（从API拉取） ====================
+    var jobGantt_records = [];  // 存放从API获取的投递记录
+
+    // ==================== 全局状态 ====================
+    var jobGantt_currentFilter = '';  // 当前筛选的状态名
+    var jobGantt_pieInstance = null;   // 饼图ECharts实例
+    var jobGantt_timelineInstance = null; // 时间线ECharts实例
+
+    // ==================== 公共函数 ====================
+    function adminFetch(url, options) {
+      options = options || {};
+      var token = localStorage.getItem('admin_token');
+      if (token) {
+        options.headers = options.headers || {};
+        options.headers['Authorization'] = 'Bearer ' + token;
+      }
+      return fetch(url, options).then(function(res) { return res.json(); }).then(function(data) {
+        if (data.code === 401) {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/admin/login.html';
+          return Promise.reject(data);
+        }
+        return data;
+      });
+    }
+
+    // ==================== 将API记录转换为图表数据格式 ====================
+    function jobGantt_transformRecord(r) {
+      var as = r.applyStatus || 'applied';
+      var statusLabel = jobGantt_APPLY_STATUS_LABEL[as] || '已投递';
+      var progress = jobGantt_APPLY_STATUS_PROGRESS[as] || 10;
+      var createTime = r.createTime || '';
+
+      // 提取状态变更时间线：只收集有时间记录的状态
+      var timeline = [];
+      jobGantt_APPLY_STATUS_ORDER.forEach(function(statusKey) {
+        var timeField = jobGantt_STATUS_TIME_FIELD_MAP[statusKey];
+        var timeValue = r[timeField] || '';
+        if (timeValue) {
+          timeline.push({
+            status: statusKey,
+            label: jobGantt_APPLY_STATUS_LABEL[statusKey],
+            time: timeValue,
+            color: (jobGantt_STATUS_MAP[jobGantt_APPLY_STATUS_LABEL[statusKey]] || {}).color || '#999'
+          });
+        }
+      });
+      // 按时间排序
+      timeline.sort(function(a, b) { return (a.time || '').localeCompare(b.time || ''); });
+
+      // 起始日期：取最早的变更时间或createTime
+      var startDate = createTime.substring(0, 10);
+      if (timeline.length > 0) {
+        var earliest = timeline[0].time.substring(0, 10);
+        if (earliest && (!startDate || earliest < startDate)) startDate = earliest;
+      }
+      if (!startDate) startDate = new Date().toISOString().substring(0, 10);
+
+      // 结束日期：取最晚的变更时间，或预估+30天
+      var endDate;
+      if (timeline.length > 0) {
+        endDate = timeline[timeline.length - 1].time.substring(0, 10);
+      } else {
+        var d = new Date(createTime || Date.now());
+        d.setDate(d.getDate() + 30);
+        endDate = d.toISOString().substring(0, 10);
+      }
+
+      return {
+        id: r.id,
+        company: r.company || '',
+        job: r.job || '',
+        status: statusLabel,
+        applyStatus: as,
+        startDate: startDate,
+        endDate: endDate,
+        progress: progress,
+        createTime: createTime,
+        timeline: timeline  // 状态变更时间线数据
+      };
+    }
+
+    // ==================== 统计各求职进度状态数量 ====================
+    function jobGantt_calcStats(data) {
+      var stats = {};
+      var statusKeys = Object.keys(jobGantt_STATUS_MAP);
+      statusKeys.forEach(function(key) { stats[key] = 0; });
+      data.forEach(function(item) {
+        if (stats.hasOwnProperty(item.status)) stats[item.status]++;
+      });
+      return stats;
+    }
+
+    // ==================== 渲染饼图 ====================
+    function jobGantt_renderPie(data) {
+      var stats = jobGantt_calcStats(data);
+      var chartDom = document.getElementById('jobGantt_pieChart');
+      if (!chartDom) return;
+
+      // 销毁旧实例避免重复
+      if (jobGantt_pieInstance) jobGantt_pieInstance.dispose();
+      jobGantt_pieInstance = echarts.init(chartDom);
+
+      var statusKeys = Object.keys(jobGantt_STATUS_MAP);
+      // 过滤掉数量为0的状态
+      var pieData = [];
+      statusKeys.forEach(function(key) {
+        if (stats[key] > 0) {
+          pieData.push({ name: key, value: stats[key], itemStyle: { color: jobGantt_STATUS_MAP[key].color } });
+        }
+      });
+
+      var option = {
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(26,26,46,0.9)',
+          borderColor: 'transparent',
+          textStyle: { color: '#fff', fontSize: 13 },
+          formatter: function(p) {
+            return '<b>' + p.name + '</b><br/>数量：' + p.value + ' 条<br/>占比：' + p.percent + '%';
+          }
+        },
+        legend: {
+          orient: 'horizontal', bottom: 0,
+          itemWidth: 12, itemHeight: 12, itemGap: 24,
+          textStyle: { fontSize: 13, color: '#666' },
+          data: statusKeys
+        },
+        series: [{
+          name: '投递状态', type: 'pie',
+          radius: ['40%', '68%'], center: ['50%', '45%'],
+          avoidLabelOverlap: true, padAngle: 3,
+          itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+          label: { show: true, formatter: '{b}\n{c}条', fontSize: 13, color: '#333', lineHeight: 18 },
+          labelLine: { length: 16, length2: 12, smooth: true },
+          emphasis: {
+            label: { fontSize: 15, fontWeight: 'bold' },
+            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.15)' }
+          },
+          data: pieData
+        }]
+      };
+
+      jobGantt_pieInstance.setOption(option);
+
+      // 点击饼图扇区 → 联动筛选
+      jobGantt_pieInstance.off('click');
+      jobGantt_pieInstance.on('click', function(params) {
+        jobGantt_applyFilter(params.name);
+      });
+    }
+
+    // ==================== 渲染饼图空状态 ====================
+    function jobGantt_renderPieEmpty() {
+      var chartDom = document.getElementById('jobGantt_pieChart');
+      if (!chartDom) return;
+      if (jobGantt_pieInstance) { jobGantt_pieInstance.dispose(); jobGantt_pieInstance = null; }
+      chartDom.innerHTML = '<div class="jobGantt_empty"><div class="jobGantt_empty__icon">&#128200;</div><p>暂无投递记录</p></div>';
+    }
+
+    // ==================== 渲染时间线 ====================
+    function jobGantt_renderTimeline(data, filterStatus) {
+      var chartDom = document.getElementById('jobGantt_timelineChart');
+      if (!chartDom) return;
+
+      // 按状态筛选
+      var filtered = filterStatus
+        ? data.filter(function(item) { return item.status === filterStatus; })
+        : data.slice();
+
+      // 无数据空状态
+      if (filtered.length === 0) {
+        if (jobGantt_timelineInstance) { jobGantt_timelineInstance.dispose(); jobGantt_timelineInstance = null; }
+        chartDom.innerHTML = '<div class="jobGantt_empty"><div class="jobGantt_empty__icon">&#128200;</div><p>暂无匹配的投递记录</p></div>';
+        return;
+      }
+
+      // 清空重建
+      chartDom.innerHTML = '';
+      if (jobGantt_timelineInstance) jobGantt_timelineInstance.dispose();
+      jobGantt_timelineInstance = echarts.init(chartDom);
+
+      // Y轴类目
+      var yCategories = filtered.map(function(item) {
+        return item.company + ' · ' + item.job;
+      });
+
+      // 时间范围
+      var allDates = [];
+      filtered.forEach(function(item) {
+        allDates.push(new Date(item.startDate).getTime());
+        allDates.push(new Date(item.endDate).getTime());
+      });
+      var minTime = Math.min.apply(null, allDates);
+      var maxTime = Math.max.apply(null, allDates);
+      var dayMs = 24 * 3600 * 1000;
+      var timeMin = minTime - 2 * dayMs;
+      var timeMax = maxTime + 2 * dayMs;
+
+      // 动态高度
+      var chartHeight = Math.max(360, filtered.length * 52 + 80);
+      chartDom.style.height = chartHeight + 'px';
+
+      // 构建series数据
+      var seriesData = filtered.map(function(item, idx) {
+        var start = new Date(item.startDate).getTime();
+        var end = new Date(item.endDate).getTime();
+        return {
+          value: [idx, start, end, end - start, parseInt(item.progress, 10)],
+          _raw: item
+        };
+      });
+
+      var option = {
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(26,26,46,0.92)',
+          borderColor: 'transparent',
+          textStyle: { color: '#fff', fontSize: 13, lineHeight: 20 },
+          formatter: function(params) {
+            var d = params.data._raw;
+            if (!d) return '';
+            var pNum = parseInt(d.progress, 10);
+            var bar = '';
+            for (var i = 0; i < 10; i++) bar += i < Math.round(pNum / 10) ? '█' : '░';
+            var html = '<b>' + d.company + '</b> · ' + d.job + '<br/>';
+            html += '当前状态：' + d.status + '  ' + bar + ' ' + d.progress + '%<br/>';
+            // 展示状态变更时间线
+            if (d.timeline && d.timeline.length > 0) {
+              html += '<div style="border-top:1px solid rgba(255,255,255,0.2);margin:4px 0"></div>';
+              html += '<div style="font-size:12px">状态变更记录：</div>';
+              d.timeline.forEach(function(t) {
+                html += '<div style="font-size:12px;margin:2px 0"><span style="color:' + t.color + '">●</span> ' + t.label + '：' + t.time + '</div>';
+              });
+            }
+            return html;
+          }
+        },
+        grid: { left: '22%', right: '10%', top: '4%', bottom: '14%', containLabel: false },
+        xAxis: {
+          type: 'time', min: timeMin, max: timeMax,
+          axisLabel: {
+            fontSize: 11, color: '#999',
+            formatter: function(val) { var dd = new Date(val); return (dd.getMonth() + 1) + '/' + dd.getDate(); }
+          },
+          axisLine: { lineStyle: { color: '#e8e8e8' } },
+          splitLine: { lineStyle: { color: '#f5f5f5', type: 'dashed' } }
+        },
+        yAxis: {
+          type: 'category', data: yCategories, inverse: true,
+          axisLabel: { fontSize: 12, color: '#333', width: 150, overflow: 'truncate', ellipsis: '...' },
+          axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false }
+        },
+        series: [{
+          type: 'custom',
+          renderItem: function(params, api) {
+            var dIdx = params.dataIndex;
+            var rawItem = filtered[dIdx];
+            var catIdx = api.value(0);
+            var startPt = api.coord([api.value(1), catIdx]);
+            var endPt = api.coord([api.value(2), catIdx]);
+            var progress = api.value(4);
+            var barH = 22;
+            var sColor = (jobGantt_STATUS_MAP[rawItem.status] || {}).color || '#999';
+
+            // 背景条（总时长）
+            var bgRect = {
+              type: 'rect',
+              shape: { x: startPt[0], y: startPt[1] - barH / 2, width: endPt[0] - startPt[0], height: barH },
+              style: { fill: 'rgba(0,0,0,0.04)', borderRadius: 4 }
+            };
+
+            // 进度条
+            var progW = (endPt[0] - startPt[0]) * progress / 100;
+            var progRect = {
+              type: 'rect',
+              shape: { x: startPt[0], y: startPt[1] - barH / 2, width: progW, height: barH },
+              style: { fill: sColor, borderRadius: 4 }
+            };
+
+            // 状态变更节点标记（在进度条上显示各状态变更时间点）
+            var children = [bgRect, progRect];
+            var totalWidth = endPt[0] - startPt[0];
+            if (rawItem.timeline && rawItem.timeline.length > 1 && totalWidth > 0) {
+              var baseTime = new Date(rawItem.startDate).getTime();
+              rawItem.timeline.forEach(function(t) {
+                var tMs = new Date(t.time).getTime();
+                var ratio = (tMs - baseTime) / (new Date(rawItem.endDate).getTime() - baseTime);
+                if (ratio >= 0 && ratio <= 1) {
+                  var nodeX = startPt[0] + totalWidth * ratio;
+                  // 节点圆点
+                  children.push({
+                    type: 'circle',
+                    shape: { cx: nodeX, cy: startPt[1], r: 3 },
+                    style: { fill: '#fff', stroke: t.color, lineWidth: 2 }
+                  });
+                }
+              });
+            }
+
+            // 状态+进度文字
+            var labelText = rawItem.status + '  ' + progress + '%';
+            // 如果有状态变更记录，在标签后显示节点数
+            if (rawItem.timeline && rawItem.timeline.length > 1) {
+              labelText += '  (' + rawItem.timeline.length + '步)';
+            }
+            var label = {
+              type: 'text',
+              style: {
+                text: labelText,
+                x: endPt[0] + 6, y: startPt[1],
+                fill: sColor, fontSize: 11, fontWeight: 500,
+                textAlign: 'left', textVerticalAlign: 'middle'
+              }
+            };
+            children.push(label);
+
+            return { type: 'group', children: children };
+          },
+          encode: { x: [1, 2], y: 0 },
+          data: seriesData
+        }]
+      };
+
+      jobGantt_timelineInstance.setOption(option);
+    }
+
+    // ==================== 筛选逻辑 ====================
+    function jobGantt_applyFilter(status) {
+      jobGantt_currentFilter = status;
+
+      // 显示筛选提示条
+      var filterBar = document.getElementById('jobGantt_filterBar');
+      var filterTag = document.getElementById('jobGantt_filterTag');
+      filterBar.style.display = 'flex';
+      filterTag.textContent = status;
+      filterTag.style.background = jobGantt_STATUS_MAP[status].bgLight;
+      filterTag.style.color = jobGantt_STATUS_MAP[status].color;
+
+      // 高亮饼图选中项
+      jobGantt_pieInstance.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+      jobGantt_pieInstance.dispatchAction({ type: 'highlight', seriesIndex: 0, name: status });
+
+      // 重新渲染时间线
+      jobGantt_renderTimeline(jobGantt_records, status);
+    }
+
+    function jobGantt_resetFilter() {
+      jobGantt_currentFilter = '';
+
+      // 隐藏筛选提示条
+      document.getElementById('jobGantt_filterBar').style.display = 'none';
+
+      // 取消饼图高亮
+      if (jobGantt_pieInstance) {
+        jobGantt_pieInstance.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+      }
+
+      // 重新渲染时间线（全部数据）
+      jobGantt_renderTimeline(jobGantt_records, '');
+    }
+
+    // ==================== 窗口自适应 ====================
+    function jobGantt_handleResize() {
+      if (jobGantt_pieInstance) jobGantt_pieInstance.resize();
+      if (jobGantt_timelineInstance) jobGantt_timelineInstance.resize();
+    }
+
+    // ==================== 从API加载数据 ====================
+    function jobGantt_loadData() {
+      adminFetch('/api/admin/boss-sync/records').then(function(res) {
+        if (res.code === 200 && res.data && res.data.list) {
+          // 转换API数据为图表格式
+          jobGantt_records = res.data.list.map(jobGantt_transformRecord);
+          // 按投递时间排序（最新在前）
+          jobGantt_records.sort(function(a, b) {
+            return (b.createTime || '').localeCompare(a.createTime || '');
+          });
+
+          if (jobGantt_records.length === 0) {
+            jobGantt_renderPieEmpty();
+            var timelineDom = document.getElementById('jobGantt_timelineChart');
+            if (timelineDom) timelineDom.innerHTML = '<div class="jobGantt_empty"><div class="jobGantt_empty__icon">&#128200;</div><p>暂无投递记录</p></div>';
+            return;
+          }
+
+          // 渲染图表
+          jobGantt_renderPie(jobGantt_records);
+          jobGantt_renderTimeline(jobGantt_records, jobGantt_currentFilter);
+        } else {
+          jobGantt_renderPieEmpty();
+          var timelineDom2 = document.getElementById('jobGantt_timelineChart');
+          if (timelineDom2) timelineDom2.innerHTML = '<div class="jobGantt_empty"><div class="jobGantt_empty__icon">&#128200;</div><p>暂无投递记录</p></div>';
+        }
+      }).catch(function() {
+        jobGantt_renderPieEmpty();
+        var timelineDom3 = document.getElementById('jobGantt_timelineChart');
+        if (timelineDom3) timelineDom3.innerHTML = '<div class="jobGantt_empty"><div class="jobGantt_empty__icon">&#128200;</div><p>数据加载失败，请检查后端服务</p></div>';
+      });
+    }
+
+    // ==================== 初始化入口 ====================
+    function jobGantt_init() {
+      // 登录校验
+      if (!localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
+      // 从API实时加载数据
+      jobGantt_loadData();
+
+      // 绑定重置按钮
+      var resetBtn = document.getElementById('jobGantt_resetBtn');
+      if (resetBtn) resetBtn.addEventListener('click', jobGantt_resetFilter);
+
+      // 窗口resize自适应
+      window.addEventListener('resize', jobGantt_handleResize);
+    }
+
+    // DOM就绪后初始化
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', jobGantt_init);
+    } else {
+      jobGantt_init();
+    }
+
+  })();
+  </script>
+</body>
+</html>

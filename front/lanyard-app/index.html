@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lanyard Dev Preview</title>
+  <link rel="stylesheet" href="/src/iframe.css" />
+  <style>
+    /* 初始隐藏整个3D场景，防止绳子物理初始化时的抖动被用户看到 */
+    .lanyard-wrapper {
+      opacity: 0 !important;
+      transition: opacity 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important;
+    }
+    .lanyard-wrapper.lanyard-stable {
+      opacity: 1 !important;
+    }
+    .lanyard-wrapper canvas {
+      opacity: 0;
+      transition: opacity 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.1s;
+    }
+    .lanyard-wrapper.lanyard-stable canvas {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:transparent;overflow:hidden;">
+  <!-- 开发预览用的挂载点 -->
+  <div id="lanyard-root" style="position:fixed; top:0; left:0; width:100vw; height:100vh;"></div>
+  <script type="module" src="/src/main.jsx"></script>
+  <script>
+    // 物理引擎预热：等Rapier绳子从重叠状态自然展开后再显示
+    (function() {
+      var warmupTime = 2000;
+      var observer = new MutationObserver(function(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+          for (var j = 0; j < mutations[i].addedNodes.length; j++) {
+            var node = mutations[i].addedNodes[j];
+            if (node.nodeType === 1) {
+              var wrapper = node.classList && node.classList.contains('lanyard-wrapper')
+                ? node
+                : node.querySelector
+                  ? node.querySelector('.lanyard-wrapper')
+                  : null;
+              if (wrapper) {
+                observer.disconnect();
+                setTimeout(function() {
+                  wrapper.classList.add('lanyard-stable');
+                  window.parent.postMessage({ type: 'lanyard-ready' }, '*');
+                }, warmupTime);
+                return;
+              }
+            }
+          }
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      // 兜底：5秒后强制显示
+      setTimeout(function() {
+        observer.disconnect();
+        var wrapper = document.querySelector('.lanyard-wrapper');
+        if (wrapper && !wrapper.classList.contains('lanyard-stable')) {
+          wrapper.classList.add('lanyard-stable');
+          window.parent.postMessage({ type: 'lanyard-ready' }, '*');
+        }
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>

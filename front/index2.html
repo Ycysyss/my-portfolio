@@ -1,0 +1,1256 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>个人简历门户 | 产品经理作品集</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI",sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #0f172a;
+      color: #fff;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Galaxy 银河星空背景 - 全屏固定容器 */
+    #galaxy-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* 通用玻璃态卡片 */
+    .glass-card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 30px;
+      transition: all 0.4s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(255,255,255,0.25);
+      box-shadow: 0 8px 32px rgba(30, 41, 59, 0.4);
+      transform: translateY(-6px) scale(1.02);
+    }
+
+    /* 全局区块通用样式 */
+    section {
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s ease;
+    }
+
+    section.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 1. 首页区域（全息数字人展示区） - 样式已内联至 #hero section 中 */
+
+    /* 3. 项目卡片区 */
+    #project {
+      background: transparent;
+    }
+
+    .project-container {
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .project-title {
+      text-align: center;
+      margin-bottom: 40px;
+      font-size: 28px;
+    }
+
+    .project-card-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+    }
+
+    /* ===== 科技风项目卡片组件 ===== */
+    .project-card {
+      position: relative;
+      width: 340px;
+      background: rgba(10, 16, 31, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 200, 255, 0.15);
+      border-radius: 16px;
+      /* overflow 移至内容层，卡片本身不裁剪以支持3D倾斜 */
+      cursor: pointer;
+      /* 3D倾斜：弹簧过渡动画 */
+      transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1),
+                  box-shadow 0.3s ease,
+                  border-color 0.3s ease,
+                  background 0.3s ease;
+      color: #fff;
+      /* 创建独立层叠上下文，让光效层与内容层隔离 */
+      isolation: isolate;
+      /* 3D倾斜：开启透视 */
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* 鼠标悬浮 - 边框光晕加强（3D倾斜由JS控制transform） */
+    .project-card:hover {
+      border-color: rgba(0, 200, 255, 0.5);
+      background: rgba(14, 22, 38, 0.75);
+      box-shadow:
+        0 30px 45px -12px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(0, 200, 255, 0.3),
+        0 0 40px rgba(0, 200, 255, 0.08);
+    }
+
+
+    /* ===== 动态光柱层（GPU加速版 - transform驱动，零重绘） ===== */
+    /* 原理：光斑是预渲染的径向渐变圆形，通过 transform: translate() 移动位置
+       transform 由 GPU 合成层处理，不触发重排重绘，性能比 CSS变量+渐变 高数十倍 */
+    .project-card-glow {
+      position: absolute;
+      /* 光斑尺寸：比卡片大，保证边缘不露底 */
+      width: 280px;
+      height: 280px;
+      /* 默认居中，通过 transform 偏移跟随鼠标 */
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+      /* 预渲染径向渐变 - 只渲染一次，之后只做位移 */
+      background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.5) 0%,
+        rgba(0, 200, 255, 0.4) 25%,
+        rgba(60, 140, 255, 0.15) 50%,
+        transparent 75%
+      );
+      /* 提升为 GPU 合成层，确保 transform 不触发任何重绘 */
+      will-change: transform, opacity;
+      mix-blend-mode: overlay;
+      /* 柔化边缘，让光斑更自然 */
+      filter: blur(2px);
+    }
+
+    /* 悬浮时光柱可见 */
+    .project-card:hover .project-card-glow {
+      opacity: 1;
+    }
+
+    /* 卡片内容层 - 上下布局（上图下文），确保在光效之上，3D倾斜时凸出 */
+    .project-card-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transform: translateZ(20px);
+      /* 从卡片移入的 overflow 和 border-radius，确保内容裁剪 */
+      overflow: hidden;
+      border-radius: 16px;
+    }
+
+    /* 图片包装层 - 上方封面图 */
+    .project-card-image-wrap {
+      position: relative;
+      width: 100%;
+      height: 180px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .project-card-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: linear-gradient(135deg, #0c1929, #162544);
+      transition: transform 0.4s ease;
+    }
+
+    .project-card:hover .project-card-image {
+      transform: scale(1.08);
+    }
+
+    /* 图片底部渐变遮罩 - 融入内容区 */
+    .project-card-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 50%;
+      background: linear-gradient(to top, rgba(10, 16, 31, 0.85) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .project-card-image-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0c1929, #162544);
+    }
+
+    /* 卡片下方内容区 */
+    .project-card-body {
+      padding: 16px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .project-card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.3px;
+    }
+
+    .project-card-desc {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    /* 技术标签行 */
+    .project-card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .project-card-tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      color: rgba(0, 200, 255, 0.8);
+      background: rgba(0, 200, 255, 0.06);
+      border: 1px solid rgba(0, 200, 255, 0.15);
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+
+    .project-card:hover .project-card-tag {
+      border-color: rgba(0, 200, 255, 0.3);
+      background: rgba(0, 200, 255, 0.1);
+    }
+
+    /* 跟随鼠标的圆形箭头按钮 - GPU加速版 */
+    /* 用 transform: translate() 替代 left/top，GPU合成层处理零重排 */
+    .project-card-arrow-btn {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 200, 255, 0.15);
+      border: 1px solid rgba(0, 200, 255, 0.4);
+      color: #00c8ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      opacity: 0;
+      /* 初始状态：缩小 + 偏移到左上角(由JS控制translate) */
+      transform: translate(0px, 0px) scale(0.4);
+      pointer-events: none;
+      box-shadow: 0 0 12px rgba(0, 200, 255, 0.3), 0 0 24px rgba(0, 200, 255, 0.1);
+      /* 仅对 opacity 做过渡，transform 由 JS 实时控制不过渡（避免拖拽感） */
+      transition: opacity 0.2s ease;
+      /* 提升为 GPU 合成层 */
+      will-change: transform, opacity;
+    }
+
+    .project-card-arrow-btn.visible {
+      opacity: 1;
+      /* scale 由 JS 在显示时切换，用短暂过渡让出现更自然 */
+      transform: translate(var(--ax, 0px), var(--ay, 0px)) scale(1);
+      pointer-events: auto;
+      transition: opacity 0.2s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .project-card-arrow-btn:hover {
+      background: rgba(0, 200, 255, 0.25);
+      border-color: rgba(0, 200, 255, 0.7);
+      box-shadow: 0 0 18px rgba(0, 200, 255, 0.5), 0 0 36px rgba(0, 200, 255, 0.2);
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 768px) {
+      .project-card-list {
+        gap: 16px;
+      }
+      .project-card {
+        width: 100%;
+      }
+      .project-card-image-wrap {
+        height: 160px;
+      }
+    }
+
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .project-card {
+        width: calc(50% - 12px);
+      }
+    }
+
+    /* 4. 简历匹配测试区 */
+    #match {
+      background: transparent;
+    }
+
+    .match-wrap {
+      max-width: 700px;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* 5. 联系方式区 */
+    #contact {
+      background: transparent;
+      min-height: 60vh;
+    }
+
+    .contact-wrap {
+      text-align: center;
+    }
+
+    /* 页脚后台登录入口 */
+    .admin-entry {
+      position: fixed;
+      bottom: 20px;
+      right: 30px;
+      font-size: 12px;
+      color: #64748b;
+      text-decoration: none;
+      z-index: 99;
+    }
+
+    .admin-entry:hover {
+      color: #fff;
+    }
+
+    .hero-text {
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    /* 加载旋转动画 */
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== 顶部固定导航栏（独立模块，不影响原有代码） ========== -->
+<style>
+  /* 导航栏独立样式 - 所有选择器均以 .custom-nav- 开头，不污染全局 */
+  .custom-nav-placeholder {
+    display: block;
+    width: 100%;
+    height: 64px;
+    pointer-events: none;
+  }
+  .custom-nav-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 64px;
+    z-index: 900;
+    background: rgba(15, 23, 42, 0.82);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    transition: background 0.35s ease;
+    /* 允许工牌绳溢出导航栏 */
+    overflow: visible;
+  }
+  .custom-nav-bar.scrolled {
+    background: rgba(15, 23, 42, 0.96);
+  }
+  .custom-nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .custom-nav-logo {
+    color: #e2e8f0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .custom-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .custom-nav-links li {
+    margin: 0;
+    padding: 0;
+  }
+  .custom-nav-link {
+    display: inline-block;
+    padding: 8px 18px;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: 8px;
+    position: relative;
+    transition: color 0.25s ease, background 0.25s ease;
+  }
+  .custom-nav-link:hover {
+    color: #f1f5f9;
+    background: rgba(255,255,255,0.06);
+  }
+  .custom-nav-link.active {
+    color: #fff;
+  }
+  .custom-nav-link.active::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  }
+  /* 汉堡按钮 */
+  .custom-nav-hamburger {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 6px;
+    gap: 5px;
+    z-index: 910;
+  }
+  .custom-nav-hamburger span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: #cbd5e1;
+    border-radius: 2px;
+    transition: all 0.3s ease;
+  }
+  .custom-nav-hamburger.open span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+  .custom-nav-hamburger.open span:nth-child(2) {
+    opacity: 0;
+  }
+  .custom-nav-hamburger.open span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+  /* 移动端遮罩 */
+  .custom-nav-overlay {
+    display: none;
+    position: fixed;
+    top: 64px;
+    left: 0;
+    width: 100%;
+    height: calc(100vh - 64px);
+    background: rgba(0,0,0,0.5);
+    z-index: 899;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .custom-nav-overlay.show {
+    opacity: 1;
+  }
+  /* 移动端响应式 */
+  @media (max-width: 768px) {
+    .custom-nav-hamburger {
+      display: flex;
+    }
+    .custom-nav-links {
+      position: fixed;
+      top: 64px;
+      right: 0;
+      width: 220px;
+      height: calc(100vh - 64px);
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 20px 0 20px 24px;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.97);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border-left: 1px solid rgba(255,255,255,0.08);
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      z-index: 900;
+    }
+    .custom-nav-links.open {
+      transform: translateX(0);
+    }
+    .custom-nav-link {
+      padding: 12px 16px;
+      font-size: 16px;
+      width: 100%;
+      border-radius: 8px;
+    }
+    .custom-nav-link.active::after {
+      left: 16px;
+      transform: none;
+      bottom: 8px;
+      width: 3px;
+      height: 16px;
+    }
+  }
+
+  /* ===== 3D工牌绳 React 组件挂载点样式 ===== */
+  .lanyard-hero-mount {
+    position: absolute;
+    top: -20px;
+    right: 30px;
+    width: 280px;
+    height: 400px;
+    z-index: 10;
+    pointer-events: auto;
+    /* 初始隐藏：防止物理引擎预热期间绳子抖动被看到 */
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 1s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  /* 物理预热完成后的就绪状态 */
+  .lanyard-hero-mount.lanyard-loaded {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .lanyard-hero-mount.lanyard-hidden {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.9);
+    pointer-events: none;
+  }
+  @media (max-width: 768px) {
+    .lanyard-hero-mount {
+      display: none;
+    }
+  }
+</style>
+
+<!-- 占位块：防止导航栏遮挡原有内容 -->
+<div class="custom-nav-placeholder"></div>
+
+<!-- 导航栏主体 -->
+<nav class="custom-nav-bar" id="customNavBar">
+  <div class="custom-nav-inner">
+    <div class="custom-nav-logo">个人作品集</div>
+    <ul class="custom-nav-links" id="customNavLinks">
+      <li><a href="#hero" class="custom-nav-link active" data-section="hero">首页</a></li>
+      <li><a href="#project" class="custom-nav-link" data-section="project">项目</a></li>
+      <li><a href="#match" class="custom-nav-link" data-section="match">AI匹配</a></li>
+      <li><a href="#contact" class="custom-nav-link" data-section="contact">联系我</a></li>
+    </ul>
+    <button class="custom-nav-hamburger" id="customNavHamburger" aria-label="菜单">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- 移动端遮罩 -->
+<div class="custom-nav-overlay" id="customNavOverlay"></div>
+
+<script src="js/nav.js"></script>
+<!-- ========== 导航栏模块结束 ========== -->
+
+<!-- Galaxy 银河星空背景（全屏固定） -->
+<div id="galaxy-bg"></div>
+
+<!-- 板块1：3D全息数字人展示区（原关于我，现为首页） -->
+<style>
+  /* ===== 全息数字人模块 - 独立样式，holo- 前缀，不污染全局 ===== */
+
+  /* 区块容器 */
+  #hero {
+    background: transparent !important;
+    padding: 80px 20px 40px;
+    overflow: visible;
+  }
+
+  /* 全息主容器 */
+  .holo-container {
+    max-width: 1100px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 60px;
+    position: relative;
+  }
+
+  /* ===== 左侧：全息人物区 ===== */
+  .holo-figure-zone {
+    position: relative;
+    width: 320px;
+    min-width: 280px;
+    height: 480px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* 科技感网格背景 */
+  .holo-grid-bg {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 80px;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 200, 255, 0.12);
+    background: rgba(10, 16, 31, 0.6);
+  }
+  .holo-grid-bg::before {
+    content: '';
+    position: absolute;
+    top: -100%; left: -100%;
+    width: 300%; height: 300%;
+    background-image:
+      linear-gradient(rgba(0, 200, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 200, 255, 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: holoGridMove 20s linear infinite;
+  }
+  @keyframes holoGridMove {
+    0%   { transform: translate(0, 0); }
+    100% { transform: translate(40px, 40px); }
+  }
+
+  /* 扫描线 */
+  .holo-scanline {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(0, 200, 255, 0.5) 20%,
+      rgba(0, 200, 255, 0.9) 50%,
+      rgba(0, 200, 255, 0.5) 80%,
+      transparent 100%
+    );
+    box-shadow: 0 0 12px rgba(0, 200, 255, 0.6), 0 0 30px rgba(0, 200, 255, 0.2);
+    animation: holoScanDown 3s linear infinite;
+    z-index: 5;
+    pointer-events: none;
+  }
+  @keyframes holoScanDown {
+    0%   { top: -3px; opacity: 0; }
+    5%   { opacity: 1; }
+    95%  { opacity: 1; }
+    100% { top: calc(100% - 80px); opacity: 0; }
+  }
+
+  /* 人物图片容器 */
+  .holo-avatar-wrap {
+    position: relative;
+    z-index: 3;
+    width: 200px;
+    height: 340px;
+    margin-top: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 人物图片 - 全息风格处理 */
+  .holo-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 12px;
+    filter: drop-shadow(0 0 20px rgba(0, 200, 255, 0.3));
+    animation: holoBreathe 4s ease-in-out infinite;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* 图片全息色偏效果 */
+  .holo-avatar-wrap::before {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 100%; height: 100%;
+    border-radius: 12px;
+    background: rgba(0, 200, 255, 0.03);
+    mix-blend-mode: screen;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .holo-avatar-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -2px;
+    width: 100%; height: 100%;
+    border-radius: 12px;
+    background: rgba(255, 0, 80, 0.02);
+    mix-blend-mode: screen;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* 全息呼吸动画 */
+  @keyframes holoBreathe {
+    0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 20px rgba(0, 200, 255, 0.3)); }
+    50%      { transform: translateY(-8px) scale(1.01); filter: drop-shadow(0 0 30px rgba(0, 200, 255, 0.5)); }
+  }
+
+  /* 霓虹发光边框 */
+  .holo-neon-border {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 80px;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 200, 255, 0.25);
+    box-shadow:
+      inset 0 0 30px rgba(0, 200, 255, 0.05),
+      0 0 15px rgba(0, 200, 255, 0.1),
+      0 0 40px rgba(0, 200, 255, 0.05);
+    pointer-events: none;
+    z-index: 4;
+    animation: holoNeonPulse 3s ease-in-out infinite;
+  }
+  @keyframes holoNeonPulse {
+    0%, 100% { border-color: rgba(0, 200, 255, 0.25); box-shadow: inset 0 0 30px rgba(0, 200, 255, 0.05), 0 0 15px rgba(0, 200, 255, 0.1), 0 0 40px rgba(0, 200, 255, 0.05); }
+    50%      { border-color: rgba(0, 200, 255, 0.45); box-shadow: inset 0 0 40px rgba(0, 200, 255, 0.08), 0 0 25px rgba(0, 200, 255, 0.2), 0 0 60px rgba(0, 200, 255, 0.08); }
+  }
+
+  /* 全息底座 */
+  .holo-platform {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    height: 80px;
+    z-index: 2;
+  }
+  .holo-platform-ellipse {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 30px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0, 200, 255, 0.15) 0%, transparent 70%);
+    border: 1px solid rgba(0, 200, 255, 0.2);
+    animation: holoPlatformPulse 3s ease-in-out infinite;
+  }
+  .holo-platform-glow {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 50px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0, 200, 255, 0.25) 0%, transparent 70%);
+    filter: blur(8px);
+    animation: holoPlatformGlow 3s ease-in-out infinite;
+  }
+  .holo-platform-ring {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 200, 255, 0.3);
+    animation: holoPlatformPulse 3s ease-in-out infinite 0.5s;
+  }
+  @keyframes holoPlatformPulse {
+    0%, 100% { opacity: 0.6; transform: translateX(-50%) scaleX(1); }
+    50%      { opacity: 1; transform: translateX(-50%) scaleX(1.05); }
+  }
+  @keyframes holoPlatformGlow {
+    0%, 100% { opacity: 0.4; transform: translateX(-50%) scaleX(1); }
+    50%      { opacity: 0.8; transform: translateX(-50%) scaleX(1.08); }
+  }
+
+  /* ===== 右侧：信息展示区 ===== */
+  .holo-info-zone {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* 信息卡片 - 半透明玻璃态 */
+  .holo-info-card {
+    background: rgba(10, 16, 31, 0.65);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(0, 200, 255, 0.12);
+    border-radius: 14px;
+    padding: 24px 28px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s ease, transform 0.6s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .holo-info-card.holo-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .holo-info-card:hover {
+    border-color: rgba(0, 200, 255, 0.3);
+    box-shadow: 0 0 20px rgba(0, 200, 255, 0.08);
+  }
+
+  /* 卡片顶部装饰线 */
+  .holo-info-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 20px; right: 20px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 200, 255, 0.3), transparent);
+  }
+
+  /* 名称 */
+  .holo-name {
+    font-size: 32px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 8px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 20px rgba(0, 200, 255, 0.2);
+  }
+
+  /* 身份标签行 */
+  .holo-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .holo-title-tag {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #00c8ff;
+    background: rgba(0, 200, 255, 0.08);
+    border: 1px solid rgba(0, 200, 255, 0.2);
+    animation: holoTagFloat 3s ease-in-out infinite;
+  }
+  .holo-title-tag:nth-child(2) { animation-delay: 0.5s; }
+  .holo-title-tag:nth-child(3) { animation-delay: 1s; }
+  .holo-title-tag:nth-child(4) { animation-delay: 1.5s; }
+  @keyframes holoTagFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3px); }
+  }
+
+  /* 所在地 */
+  .holo-location {
+    font-size: 14px;
+    color: #64748b;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .holo-location svg {
+    width: 14px; height: 14px;
+    stroke: #64748b;
+    fill: none;
+  }
+
+  /* 技能标签区 */
+  .holo-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .holo-skill-tag {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+    background: rgba(0, 200, 255, 0.05);
+    border: 1px solid rgba(0, 200, 255, 0.1);
+    transition: all 0.3s ease;
+    animation: holoTagFloat 4s ease-in-out infinite;
+    cursor: default;
+  }
+  .holo-skill-tag:nth-child(odd) { animation-delay: 0.3s; }
+  .holo-skill-tag:nth-child(even) { animation-delay: 0.8s; }
+  .holo-skill-tag:hover {
+    color: #00c8ff;
+    border-color: rgba(0, 200, 255, 0.3);
+    background: rgba(0, 200, 255, 0.1);
+    box-shadow: 0 0 10px rgba(0, 200, 255, 0.15);
+  }
+
+  /* 简介文本 */
+  .holo-bio {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #94a3b8;
+    margin: 0;
+    min-height: 50px;
+  }
+  .holo-bio .holo-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 16px;
+    background: #00c8ff;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    animation: holoCursorBlink 0.8s step-end infinite;
+  }
+  @keyframes holoCursorBlink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0; }
+  }
+
+  /* 卡片标签 */
+  .holo-card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: rgba(0, 200, 255, 0.5);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 900px) {
+    .holo-container {
+      flex-direction: column;
+      gap: 40px;
+    }
+    .holo-figure-zone {
+      width: 260px;
+      min-width: auto;
+      height: 400px;
+    }
+    .holo-avatar-wrap {
+      width: 160px;
+      height: 260px;
+      margin-top: 20px;
+    }
+    .holo-name {
+      font-size: 26px;
+    }
+    .holo-info-card {
+      padding: 20px 22px;
+    }
+  }
+  @media (max-width: 500px) {
+    .holo-figure-zone {
+      width: 220px;
+      height: 340px;
+    }
+    .holo-avatar-wrap {
+      width: 130px;
+      height: 220px;
+    }
+    .holo-platform-ellipse { width: 180px; }
+    .holo-platform-glow { width: 140px; }
+    .holo-platform-ring { width: 160px; }
+  }
+</style>
+
+<section id="hero" class="active" style="position:relative;overflow:visible;">
+  <!-- 3D工牌绳 iframe 嵌入 -->
+  <iframe id="lanyard-iframe" class="lanyard-hero-mount" src="js/lanyard-dist/index.html" frameborder="0" allowtransparency="true" allowfullscreen style="background:transparent;"></iframe>
+  <div class="holo-container">
+    <!-- 左侧：全息人物 -->
+    <div class="holo-figure-zone">
+      <div class="holo-grid-bg"></div>
+      <div class="holo-scanline"></div>
+      <div class="holo-neon-border"></div>
+      <div class="holo-avatar-wrap">
+        <img class="holo-avatar-img" id="holoAvatarImg" src="" alt="全息人物" />
+      </div>
+      <!-- 全息底座 -->
+      <div class="holo-platform">
+        <div class="holo-platform-glow"></div>
+        <div class="holo-platform-ellipse"></div>
+        <div class="holo-platform-ring"></div>
+      </div>
+    </div>
+
+    <!-- 右侧：个人信息 -->
+    <div class="holo-info-zone">
+      <!-- 卡片1：名称与身份 -->
+      <div class="holo-info-card" data-holo-delay="0">
+        <h2 class="holo-name" id="holoName">加载中...</h2>
+        <div class="holo-title-row" id="holoTitleRow"></div>
+        <div class="holo-location" id="holoLocation">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="holoLocationText">加载中...</span>
+        </div>
+      </div>
+
+      <!-- 卡片2：技能标签 -->
+      <div class="holo-info-card" data-holo-delay="200">
+        <div class="holo-card-label">Core Skills</div>
+        <div class="holo-skills" id="holoSkills"></div>
+      </div>
+
+      <!-- 卡片3：个人简介 -->
+      <div class="holo-info-card" data-holo-delay="400">
+        <div class="holo-card-label">About Me</div>
+        <p class="holo-bio" id="holoBio"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 板块3：项目卡片展示区 -->
+<section id="project">
+  <div class="project-container">
+    <h2 class="project-title">项目作品集</h2>
+    <p style="color:#64748b;text-align:center;margin-bottom:30px;font-size:15px;">点击卡片查看项目详情</p>
+    <div class="project-card-list" id="projectCardList">
+      <!-- 项目卡片由JS动态渲染 -->
+    </div>
+  </div>
+</section>
+
+<!-- 板块4：简历趣味匹配测试区 -->
+<section id="match">
+  <div class="match-wrap glass-card">
+    <h2>AI 简历趣味匹配</h2>
+    <p style="margin:20px 0;color:#cbd5e1;">选择你的技能与意向岗位，一键生成匹配度</p>
+    <div style="text-align:left;margin-top:10px;">
+      <label style="color:#94a3b8;font-size:14px;">公司名称</label>
+      <input id="matchCompany" type="text" placeholder="请输入公司名称" style="width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.05);color:#fff;outline:none;">
+      <label style="color:#94a3b8;font-size:14px;">意向岗位</label>
+      <input id="matchPosition" type="text" placeholder="请输入意向岗位" style="width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.05);color:#fff;outline:none;">
+      <label style="color:#94a3b8;font-size:14px;">岗位描述(JD)</label>
+      <textarea id="matchJd" placeholder="请粘贴岗位描述" rows="3" style="width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.05);color:#fff;outline:none;resize:vertical;"></textarea>
+      <button id="matchBtn" onclick="doMatch()" style="width:100%;padding:12px;margin-top:10px;border-radius:8px;border:none;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:16px;cursor:pointer;transition:all 0.3s;">一键匹配</button>
+    </div>
+  </div>
+</section>
+
+<!-- 匹配结果模态框 -->
+<div id="matchModal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.7);z-index:1000;align-items:center;justify-content:center;opacity:0;transition:opacity 0.3s ease;">
+  <div style="background:#1e293b;border-radius:16px;padding:0;width:90%;max-width:800px;max-height:90vh;overflow:hidden;border:1px solid rgba(255,255,255,0.15);transform:scale(0.9);transition:transform 0.3s ease;">
+    <!-- 模态框头部 -->
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid rgba(255,255,255,0.1);">
+      <h3 style="color:#fff;font-size:18px;margin:0;">匹配结果</h3>
+      <span onclick="closeMatchModal()" style="color:#94a3b8;cursor:pointer;font-size:24px;line-height:1;">&times;</span>
+    </div>
+    <!-- 模态框内容 -->
+    <div style="padding:24px;overflow-y:auto;max-height:calc(90vh - 70px);">
+      <!-- 匹配分数与结果 -->
+      <div id="modalMatchInfo" style="text-align:center;margin-bottom:20px;"></div>
+      <!-- 下载按钮 -->
+      <div id="modalDownload" style="text-align:center;margin-bottom:20px;display:none;">
+        <a id="modalDownloadBtn" href="#" style="display:inline-block;padding:12px 32px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;text-decoration:none;font-size:15px;transition:all 0.3s;">下载我的简历</a>
+      </div>
+      <!-- 简历预览 -->
+      <div id="modalPreview" style="display:none;">
+        <p style="color:#94a3b8;font-size:13px;margin-bottom:8px;">简历预览：</p>
+        <iframe id="resumeFrame" src="" style="width:100%;height:400px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;background:#fff;"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 匹配加载遮罩 -->
+<div id="matchLoading" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999;align-items:center;justify-content:center;">
+  <div style="text-align:center;">
+    <div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.2);border-top:4px solid #8b5cf6;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px;"></div>
+    <p style="color:#cbd5e1;font-size:16px;">AI 匹配分析中...</p>
+  </div>
+</div>
+
+<!-- 板块5：联系方式区 -->
+<section id="contact">
+  <div class="contact-wrap glass-card">
+    <h2>联系我</h2>
+    <p id="contactEmail" style="margin-top:20px;color:#cbd5e1;">邮箱：加载中...</p>
+    <p id="contactWechat" style="margin-top:10px;color:#cbd5e1;">微信：加载中...</p>
+  </div>
+</section>
+
+<!-- 后台登录入口 -->
+<a href="javascript:void(0)" class="admin-entry" onclick="openAdminLogin()">管理员登录</a>
+
+<!-- 登录弹窗 -->
+<div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999;align-items:center;justify-content:center;">
+  <div style="background:#1e293b;border-radius:16px;padding:40px;width:360px;position:relative;border:1px solid rgba(255,255,255,0.15);">
+    <h2 style="color:#fff;margin-bottom:20px;text-align:center;">管理员登录</h2>
+    <input id="loginUsername" type="text" placeholder="用户名" value="admin" style="width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.05);color:#fff;outline:none;font-size:14px;">
+    <input id="loginPassword" type="password" placeholder="密码" style="width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.05);color:#fff;outline:none;font-size:14px;">
+    <p id="loginMsg" style="color:#ef4444;font-size:13px;margin:8px 0;display:none;"></p>
+    <button onclick="doAdminLogin()" style="width:100%;padding:12px;margin-top:12px;border-radius:8px;border:none;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:16px;cursor:pointer;transition:all 0.3s;">登录</button>
+    <button onclick="closeAdminLogin()" style="width:100%;padding:10px;margin-top:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#94a3b8;font-size:14px;cursor:pointer;">取消</button>
+    <span onclick="closeAdminLogin()" style="position:absolute;top:12px;right:16px;color:#94a3b8;cursor:pointer;font-size:20px;">&times;</span>
+  </div>
+</div>
+
+<!-- 业务模块JS（按依赖顺序引入） -->
+<script src="js/galaxy.js"></script>
+<script src="js/config.js"></script>
+<script src="js/project.js"></script>
+<script src="js/match.js"></script>
+<script src="js/apply.js"></script>
+<!-- 3D工牌绳已通过 iframe 嵌入 -->
+
+
+<!-- 页面初始化：视觉效果 + 数据加载启动 -->
+<script>
+// 1. 板块滚动渐入动画
+const sections = document.querySelectorAll('section');
+window.addEventListener('scroll', () => {
+  sections.forEach(sec => {
+    const top = sec.getBoundingClientRect().top;
+    const windowHeight = window.innerHeight;
+    if(top < windowHeight * 0.75) {
+      sec.classList.add('active');
+    }
+  });
+  // Lanyard挂牌：首页可见，滚动到项目集时隐藏
+  var lanyardEl = document.querySelector('.lanyard-hero-mount');
+  if (lanyardEl) {
+    // 只有已加载的挂牌才参与滚动显隐
+    if (lanyardEl.classList.contains('lanyard-loaded')) {
+      var projectSection = document.getElementById('project');
+      if (projectSection) {
+        var projectTop = projectSection.getBoundingClientRect().top;
+        var wh = window.innerHeight;
+        if (projectTop < wh * 0.8) {
+          lanyardEl.classList.add('lanyard-hidden');
+        } else {
+          lanyardEl.classList.remove('lanyard-hidden');
+        }
+      }
+    }
+  }
+});
+
+// 监听iframe内3D绳子物理预热完成的消息
+window.addEventListener('message', function(e) {
+  if (e.data && e.data.type === 'lanyard-ready') {
+    var lanyardIframe = document.getElementById('lanyard-iframe');
+    if (lanyardIframe && !lanyardIframe.classList.contains('lanyard-loaded')) {
+      lanyardIframe.classList.add('lanyard-loaded');
+    }
+  }
+});
+
+// 兜底：如果iframe消息未收到，5秒后强制显示
+setTimeout(function() {
+  var lanyardIframe = document.getElementById('lanyard-iframe');
+  if (lanyardIframe && !lanyardIframe.classList.contains('lanyard-loaded')) {
+    lanyardIframe.classList.add('lanyard-loaded');
+  }
+}, 5000);
+
+// 4. Galaxy WebGL 银河星空背景
+(function() {
+  var container = document.getElementById('galaxy-bg');
+  if (!container || typeof Galaxy === 'undefined') return;
+
+  // 初始化 Galaxy - 配置稍微亮一点，与首页深蓝风格一致
+  var galaxy = new Galaxy(container, {
+    focal: [0.5, 0.5],
+    rotation: [1.0, 0.0],
+    starSpeed: 0.5,
+    density: 1.2,           // 稍微密一点，更丰富
+    hueShift: 140,          // 蓝紫色调，与首页 #00c8ff 一致
+    speed: 1.0,
+    mouseInteraction: false,  // 关闭鼠标交互，保持纯星空
+    glowIntensity: 0.45,    // 比默认 0.3 更亮的光晕
+    saturation: 0.15,       // 轻微提亮饱和度
+    twinkleIntensity: 0.4,  // 比默认 0.3 更明显的闪烁
+    rotationSpeed: 0.1,
+    mouseRepulsion: false,   // 关闭鼠标排斥
+    repulsionStrength: 0,
+    autoCenterRepulsion: 0,
+    transparent: false       // 不透明，自带深蓝背景
+  });
+})();
+</script>
+
+<!-- 数据加载启动 -->
+<script>
+// 页面加载时获取所有动态数据
+loadSiteConfig();
+loadProjects();
+// 每5秒自动拉取最新数据
+setInterval(function() { loadSiteConfig(); loadProjects(); }, 5000);
+</script>
+</body>
+</html>

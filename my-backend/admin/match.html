@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>匹配记录 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="admin-sidebar__logo">
+        <h1>后台管理</h1>
+        <p>个人作品集管理系统</p>
+      </div>
+      <div class="admin-sidebar__nav">
+        <a href="/admin/config.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#9881;</span>网站配置
+        </a>
+        <a href="/admin/projects.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128295;</span>项目配置
+        </a>
+        <a href="/admin/showcase.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127912;</span>项目作品集
+        </a>
+        <a href="/admin/match.html" class="admin-sidebar__item admin-sidebar__item--active">
+          <span class="admin-sidebar__icon">&#127919;</span>匹配记录
+        </a>
+        <a href="/admin/apply.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128203;</span>投递跟踪
+        </a>
+        <a href="/admin/boss-sync.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128229;</span>Boss投递同步
+        </a>
+        <a href="/admin/job-gantt.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128200;</span>投递进度可视化
+        </a>
+      </div>
+      <div class="admin-sidebar__footer">
+        <button class="admin-sidebar__logout" id="logoutBtn">&#128682; 退出登录</button>
+      </div>
+    </nav>
+
+    <main class="admin-main">
+      <header class="admin-header">
+        <h2 class="admin-header__title">匹配记录</h2>
+        <span class="admin-header__user">管理员</span>
+      </header>
+      <div class="admin-content">
+        <!-- 统计概览 -->
+        <div class="admin-grid admin-grid--4" style="margin-bottom:20px">
+          <div class="stat-card">
+            <div class="stat-card__number" id="statTotal">0</div>
+            <div class="stat-card__label">总记录数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__number" id="statHigh" style="color:#2e7d32">0</div>
+            <div class="stat-card__label">高匹配 (80+)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__number" id="statMid" style="color:#e65100">0</div>
+            <div class="stat-card__label">中匹配 (60-79)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__number" id="statAvg" style="color:#1565c0">0</div>
+            <div class="stat-card__label">平均分</div>
+          </div>
+        </div>
+
+        <!-- 筛选区域 -->
+        <div class="admin-card">
+          <h3 class="admin-card__title">筛选条件</h3>
+          <div class="admin-filter" id="filterArea">
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">开始时间</label>
+              <input class="admin-filter__input" type="date" id="fStartDate">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">结束时间</label>
+              <input class="admin-filter__input" type="date" id="fEndDate">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">公司名称</label>
+              <input class="admin-filter__input" type="text" id="fCompany" placeholder="输入关键词">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">岗位名称</label>
+              <input class="admin-filter__input" type="text" id="fJob" placeholder="输入关键词">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">最低分数</label>
+              <input class="admin-filter__input admin-filter__input--sm" type="number" id="fMinScore" placeholder="0" min="0" max="100">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">最高分数</label>
+              <input class="admin-filter__input admin-filter__input--sm" type="number" id="fMaxScore" placeholder="100" min="0" max="100">
+            </div>
+            <div class="admin-filter__actions">
+              <button class="admin-btn admin-btn--primary admin-btn--sm" id="btnSearch">查询</button>
+              <button class="admin-btn admin-btn--ghost admin-btn--sm" id="btnReset">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 匹配记录表格 -->
+        <div class="admin-card">
+          <h3 class="admin-card__title">匹配记录列表</h3>
+          <div class="admin-table-wrapper" id="matchTable">
+            <div class="admin-empty">
+              <div class="admin-empty__icon">&#127919;</div>
+              <p>加载中...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 详情模态框 -->
+  <div class="admin-modal" id="detailModal" style="display:none">
+    <div class="admin-modal__box admin-modal__box--lg">
+      <button class="admin-modal__close" id="modalClose">&times;</button>
+      <h3 class="admin-modal__title" id="modalTitle">匹配详情</h3>
+      <div id="modalBody"></div>
+      <div class="admin-modal__actions">
+        <button class="admin-btn admin-btn--ghost admin-btn--sm" id="modalCloseBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip -->
+  <div class="admin-tooltip" id="tooltip"></div>
+
+  <script>
+    (function() {
+      // ========== 公共函数 ==========
+      function adminFetch(url, options) {
+        options = options || {};
+        var token = localStorage.getItem('admin_token');
+        if (token) {
+          options.headers = options.headers || {};
+          options.headers['Authorization'] = 'Bearer ' + token;
+        }
+        return fetch(url, options).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 401) {
+            localStorage.removeItem('admin_token');
+            window.location.href = '/admin/login.html';
+            return Promise.reject(data);
+          }
+          return data;
+        });
+      }
+
+      function showToast(msg, type) {
+        type = type || 'success';
+        var toast = document.createElement('div');
+        toast.className = 'admin-toast admin-toast--' + type;
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 2500);
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+      }
+
+      // ========== 登录校验 ==========
+      if (!localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
+      document.getElementById('logoutBtn').addEventListener('click', function() {
+        adminFetch('/api/admin/logout', { method: 'POST' }).finally(function() {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/admin/login.html';
+        });
+      });
+
+      // ========== 数据存储 ==========
+      var currentList = [];
+
+      // ========== 统计渲染 ==========
+      function renderStats(data) {
+        document.getElementById('statTotal').textContent = data.total || 0;
+        document.getElementById('statHigh').textContent = data.highCount || 0;
+        document.getElementById('statMid').textContent = data.midCount || 0;
+        document.getElementById('statAvg').textContent = data.avgScore || 0;
+      }
+
+      // ========== 表格渲染 ==========
+      function renderTable(list) {
+        var container = document.getElementById('matchTable');
+        if (!list || list.length === 0) {
+          container.innerHTML = '<div class="admin-empty"><div class="admin-empty__icon">&#127919;</div><p>暂无匹配记录</p></div>';
+          return;
+        }
+
+        var html = '<table class="admin-table">'
+          + '<thead><tr>'
+          + '<th>序号</th><th>公司名称</th><th>岗位名称</th><th>岗位详情</th>'
+          + '<th>匹配分数</th><th>匹配结果</th><th>输入时间</th><th>操作</th>'
+          + '</tr></thead><tbody>';
+
+        list.forEach(function(r, idx) {
+          var score = r.score || 0;
+          var scoreClass = score >= 80 ? 'high' : (score >= 60 ? 'mid' : 'low');
+
+          // 岗位详情：用 data-full 属性存储完整内容，避免转义问题
+          var descText = r.desc || '';
+          var descShort = descText.length > 20 ? descText.substring(0, 20) + '...' : descText;
+          var descCell = descText
+            ? '<td><span class="admin-table__ellipsis desc-tip" data-full="' + escapeHtml(descText) + '">' + escapeHtml(descShort) + '</span></td>'
+            : '<td>-</td>';
+
+          // 匹配结果简短展示
+          var resultShort = '-';
+          if (r) {
+            var parts = [];
+            if (r.advantage && r.advantage.length) parts.push('优势' + r.advantage.length + '项');
+            if (r.advice && r.advice.length) parts.push('建议' + r.advice.length + '项');
+            resultShort = parts.join(' / ') || '-';
+          }
+
+          html += '<tr>'
+            + '<td>' + (idx + 1) + '</td>'
+            + '<td>' + escapeHtml(r.company) + '</td>'
+            + '<td>' + escapeHtml(r.job) + '</td>'
+            + descCell
+            + '<td><span class="admin-score--' + scoreClass + '">' + score + '%</span></td>'
+            + '<td>' + resultShort + '</td>'
+            + '<td>' + (r.createTime || '-') + '</td>'
+            + '<td><button class="admin-btn admin-btn--primary admin-btn--sm view-btn" data-id="' + r.id + '">查看详情</button></td>'
+            + '</tr>';
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+
+        // 绑定 tooltip 事件
+        var descTips = container.querySelectorAll('.desc-tip');
+        descTips.forEach(function(el) {
+          el.addEventListener('mouseenter', function(e) {
+            showTip(e, el.getAttribute('data-full'));
+          });
+          el.addEventListener('mouseleave', hideTip);
+        });
+
+        // 绑定查看详情事件
+        var viewBtns = container.querySelectorAll('.view-btn');
+        viewBtns.forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var id = parseInt(btn.getAttribute('data-id'));
+            viewDetail(id);
+          });
+        });
+      }
+
+      // ========== Tooltip ==========
+      var tooltipEl = document.getElementById('tooltip');
+      function showTip(e, text) {
+        tooltipEl.textContent = text;
+        tooltipEl.style.left = (e.clientX + 12) + 'px';
+        tooltipEl.style.top = (e.clientY + 12) + 'px';
+        tooltipEl.classList.add('admin-tooltip--show');
+      }
+      function hideTip() {
+        tooltipEl.classList.remove('admin-tooltip--show');
+      }
+
+      // ========== 详情模态框 ==========
+      function viewDetail(id) {
+        var r = currentList.find(function(item) { return item.id === id; });
+        if (!r) return;
+
+        document.getElementById('modalTitle').textContent = r.company + ' - ' + r.job;
+
+        var body = '';
+        body += '<div class="detail-section">';
+        body += '<div class="detail-section__title">基本信息</div>';
+        body += '<div class="detail-section__content">';
+        body += '<p>公司：' + escapeHtml(r.company) + '</p>';
+        body += '<p>岗位：' + escapeHtml(r.job) + '</p>';
+        if (r.desc) body += '<p>岗位详情：' + escapeHtml(r.desc) + '</p>';
+        if (r.score) {
+          var sc = r.score >= 80 ? 'high' : (r.score >= 60 ? 'mid' : 'low');
+          body += '<p>匹配分数：<span class="admin-score--' + sc + '">' + r.score + '%</span></p>';
+        }
+        body += '</div></div>';
+
+        if (r.advantage && r.advantage.length) {
+          body += '<div class="detail-section"><div class="detail-section__title">优势分析</div>';
+          body += '<div class="detail-section__content"><ul>';
+          r.advantage.forEach(function(a) { body += '<li>' + escapeHtml(a) + '</li>'; });
+          body += '</ul></div></div>';
+        }
+
+        if (r.advice && r.advice.length) {
+          body += '<div class="detail-section"><div class="detail-section__title">匹配建议</div>';
+          body += '<div class="detail-section__content"><ul>';
+          r.advice.forEach(function(a) { body += '<li>' + escapeHtml(a) + '</li>'; });
+          body += '</ul></div></div>';
+        }
+
+        document.getElementById('modalBody').innerHTML = body;
+        document.getElementById('detailModal').style.display = 'flex';
+      }
+
+      function closeModal() {
+        document.getElementById('detailModal').style.display = 'none';
+      }
+
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('detailModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+      });
+
+      // ========== 筛选 ==========
+      function getFilterParams() {
+        var params = {};
+        var v;
+        v = document.getElementById('fStartDate').value; if (v) params.startDate = v;
+        v = document.getElementById('fEndDate').value; if (v) params.endDate = v;
+        v = document.getElementById('fCompany').value.trim(); if (v) params.company = v;
+        v = document.getElementById('fJob').value.trim(); if (v) params.job = v;
+        v = document.getElementById('fMinScore').value; if (v !== '') params.minScore = v;
+        v = document.getElementById('fMaxScore').value; if (v !== '') params.maxScore = v;
+        return params;
+      }
+
+      function buildQuery(params) {
+        var parts = [];
+        for (var key in params) {
+          if (params.hasOwnProperty(key)) {
+            parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
+          }
+        }
+        return parts.length ? '?' + parts.join('&') : '';
+      }
+
+      document.getElementById('btnSearch').addEventListener('click', function() { loadRecords(); });
+
+      document.getElementById('btnReset').addEventListener('click', function() {
+        document.getElementById('fStartDate').value = '';
+        document.getElementById('fEndDate').value = '';
+        document.getElementById('fCompany').value = '';
+        document.getElementById('fJob').value = '';
+        document.getElementById('fMinScore').value = '';
+        document.getElementById('fMaxScore').value = '';
+        loadRecords();
+      });
+
+      // ========== 加载数据 ==========
+      function loadRecords() {
+        var params = getFilterParams();
+        var query = buildQuery(params);
+
+        adminFetch('/api/admin/match/records' + query).then(function(data) {
+          if (data.code === 200) {
+            currentList = data.data.list || [];
+            renderStats(data.data);
+            renderTable(currentList);
+          } else {
+            showToast(data.msg || '加载失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      }
+
+      loadRecords();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "company": "1234567",
+    "job": "去微软体育",
+    "status": "reject",
+    "questions": [
+      {
+        "question": "1234567",
+        "createTime": "2026-05-19 06:30:42"
+      }
+    ],
+    "createTime": "2026-05-19 06:29:49"
+  }
+]

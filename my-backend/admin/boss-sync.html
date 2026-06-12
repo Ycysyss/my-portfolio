@@ -1,0 +1,486 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BOSS投递同步 - 后台管理</title>
+  <link rel="stylesheet" href="/admin/common.css">
+  <style>
+    .boss-page-header {
+      padding: 24px 0 8px;
+      border-bottom: 1px solid #f0f0f0;
+      margin-bottom: 20px;
+    }
+    .boss-page-header h2 {
+      font-size: 20px; font-weight: 700; color: #1a1a2e;
+    }
+    .boss-page-header p {
+      font-size: 13px; color: #999; margin-top: 4px;
+    }
+    .boss-sync-tip {
+      background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+      border-radius: 8px; padding: 16px 20px;
+      margin-bottom: 20px; font-size: 13px; color: #555;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .boss-sync-tip code {
+      background: rgba(0,0,0,0.06); padding: 2px 8px;
+      border-radius: 4px; font-size: 12px;
+    }
+    /* 求职进度状态彩色标签 */
+    .apply-status-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 12px; border-radius: 12px;
+      font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .apply-status-tag:hover { opacity: 0.85; transform: scale(1.02); }
+    .apply-status-tag--applied    { background: #E3F2FD; color: #1976D2; }
+    .apply-status-tag--viewing    { background: #E8EAF6; color: #303F9F; }
+    .apply-status-tag--interested { background: #F3E5F5; color: #7B1FA2; }
+    .apply-status-tag--chatting   { background: #E0F7FA; color: #0097A7; }
+    .apply-status-tag--interview  { background: #FFF3E0; color: #E65100; }
+    .apply-status-tag--offer      { background: #E8F5E9; color: #2E7D32; }
+    .apply-status-tag--rejected   { background: #FFEBEE; color: #C62828; }
+    /* 手动锁定图标 */
+    .manual-lock-icon {
+      font-size: 12px; color: #E65100;
+      margin-left: 2px; cursor: help;
+    }
+    /* 状态下拉选择器 */
+    .status-select-wrapper {
+      position: relative; display: inline-block;
+    }
+    .status-select-wrapper select {
+      appearance: none; -webkit-appearance: none;
+      padding: 4px 24px 4px 10px; border-radius: 6px;
+      font-size: 12px; border: 1px solid #d9d9d9;
+      background: #fff; cursor: pointer; outline: none;
+      transition: border-color 0.3s;
+    }
+    .status-select-wrapper select:focus {
+      border-color: #4fc3f7; box-shadow: 0 0 0 2px rgba(79,195,247,0.15);
+    }
+    .status-select-wrapper::after {
+      content: '▼'; position: absolute; right: 8px; top: 50%;
+      transform: translateY(-50%); font-size: 10px; color: #999;
+      pointer-events: none;
+    }
+    /* 统计卡片增强 */
+    .stat-card--applied    .stat-card__number { color: #1976D2; }
+    .stat-card--viewing    .stat-card__number { color: #303F9F; }
+    .stat-card--interested .stat-card__number { color: #7B1FA2; }
+    .stat-card--chatting   .stat-card__number { color: #0097A7; }
+    .stat-card--interview  .stat-card__number { color: #E65100; }
+    .stat-card--offer      .stat-card__number { color: #2E7D32; }
+    .stat-card--rejected   .stat-card__number { color: #C62828; }
+    /* 操作列 */
+    .action-cell {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .action-cell .admin-btn--sm { font-size: 11px; padding: 2px 8px; }
+  </style>
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- 侧边栏 -->
+    <nav class="admin-sidebar">
+      <div class="admin-sidebar__logo">
+        <h1>后台管理</h1>
+        <p>个人作品集管理系统</p>
+      </div>
+      <div class="admin-sidebar__nav">
+        <a href="/admin/config.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#9881;</span>网站配置
+        </a>
+        <a href="/admin/projects.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128295;</span>项目配置
+        </a>
+        <a href="/admin/showcase.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127912;</span>项目作品集
+        </a>
+        <a href="/admin/match.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#127919;</span>匹配记录
+        </a>
+        <a href="/admin/apply.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128203;</span>投递跟踪
+        </a>
+        <a href="/admin/boss-sync.html" class="admin-sidebar__item admin-sidebar__item--active">
+          <span class="admin-sidebar__icon">&#128229;</span>BOSS投递同步
+        </a>
+        <a href="/admin/job-gantt.html" class="admin-sidebar__item">
+          <span class="admin-sidebar__icon">&#128200;</span>投递进度可视化
+        </a>
+      </div>
+      <div class="admin-sidebar__footer">
+        <button class="admin-sidebar__logout" id="logoutBtn">&#128682; 退出登录</button>
+      </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="admin-main">
+      <header class="admin-header">
+        <h2 class="admin-header__title">BOSS投递同步</h2>
+        <span class="admin-header__user">管理员</span>
+      </header>
+      <div class="admin-content">
+        <!-- 页面标题 -->
+        <div class="boss-page-header">
+          <h2>求职进度管理</h2>
+          <p>管理BOSS直聘投递记录的求职进度，支持手动修改与插件自动同步</p>
+        </div>
+
+        <!-- 同步提示 -->
+        <div class="boss-sync-tip">
+          <span>&#128161;</span>
+          <span>插件状态同步接口：<code>POST /api/boss-sync/sync-status</code>，字段：company, job, applyStatus | 手动修改优先级高于自动同步</span>
+        </div>
+
+        <!-- 统计区域 -->
+        <div id="bossStatsArea"></div>
+
+        <!-- 筛选区域 -->
+        <div class="admin-card">
+          <div class="admin-filter">
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">搜索关键词</label>
+              <input class="admin-filter__input" type="text" id="bossFilterKeyword" placeholder="公司名/职位名">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">投递状态</label>
+              <select class="admin-form__select" id="bossFilterStatus" style="height:36px;min-width:120px">
+                <option value="">全部状态</option>
+                <option value="success">投递成功</option>
+                <option value="failed">投递失败</option>
+                <option value="skipped">已跳过</option>
+                <option value="salary_filtered">薪资不符</option>
+              </select>
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">求职进度</label>
+              <select class="admin-form__select" id="bossFilterApplyStatus" style="height:36px;min-width:120px">
+                <option value="">全部进度</option>
+                <option value="applied">已投递</option>
+                <option value="viewing">被查看</option>
+                <option value="interested">有意向</option>
+                <option value="chatting">沟通中</option>
+                <option value="interview">面试中</option>
+                <option value="offer">已Offer</option>
+                <option value="rejected">已拒绝</option>
+              </select>
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">开始日期</label>
+              <input class="admin-filter__input" type="date" id="bossFilterStartDate">
+            </div>
+            <div class="admin-filter__item">
+              <label class="admin-filter__label">结束日期</label>
+              <input class="admin-filter__input" type="date" id="bossFilterEndDate">
+            </div>
+            <div class="admin-filter__actions">
+              <button class="admin-btn admin-btn--primary" id="bossSearchBtn">搜索</button>
+              <button class="admin-btn admin-btn--ghost" id="bossResetBtn">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 记录列表 -->
+        <div class="admin-card">
+          <div id="bossRecordsArea">
+            <div class="admin-empty"><div class="admin-empty__icon">&#128203;</div><p>加载中...</p></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ========== 公共函数 ==========
+      function adminFetch(url, options) {
+        options = options || {};
+        var token = localStorage.getItem('admin_token');
+        if (token) {
+          options.headers = options.headers || {};
+          options.headers['Authorization'] = 'Bearer ' + token;
+        }
+        return fetch(url, options).then(function(res) { return res.json(); }).then(function(data) {
+          if (data.code === 401) {
+            localStorage.removeItem('admin_token');
+            window.location.href = '/admin/login.html';
+            return Promise.reject(data);
+          }
+          return data;
+        });
+      }
+
+      function showToast(msg, type) {
+        type = type || 'success';
+        var toast = document.createElement('div');
+        toast.className = 'admin-toast admin-toast--' + type;
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 2500);
+      }
+
+      function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str || ''));
+        return div.innerHTML;
+      }
+
+      function handleLogout() {
+        adminFetch('/api/admin/logout', { method: 'POST' }).finally(function() {
+          localStorage.removeItem('admin_token');
+          window.location.href = '/admin/login.html';
+        });
+      }
+
+      // ========== 求职进度状态映射 ==========
+      var APPLY_STATUS_MAP = {
+        applied:    { label: '已投递', color: '#1976D2', bg: '#E3F2FD' },
+        viewing:    { label: '被查看', color: '#303F9F', bg: '#E8EAF6' },
+        interested: { label: '有意向', color: '#7B1FA2', bg: '#F3E5F5' },
+        chatting:   { label: '沟通中', color: '#0097A7', bg: '#E0F7FA' },
+        interview:  { label: '面试中', color: '#E65100', bg: '#FFF3E0' },
+        offer:      { label: '已Offer', color: '#2E7D32', bg: '#E8F5E9' },
+        rejected:   { label: '已拒绝', color: '#C62828', bg: '#FFEBEE' }
+      };
+
+      var APPLY_STATUS_LIST = ['applied', 'viewing', 'interested', 'chatting', 'interview', 'offer', 'rejected'];
+
+      // 原有投递状态映射
+      var STATUS_MAP = {
+        success:         { label: '投递成功', tagClass: 'admin-tag--offer' },
+        failed:          { label: '投递失败', tagClass: 'admin-tag--reject' },
+        skipped:         { label: '已跳过',   tagClass: 'admin-tag--waiting' },
+        salary_filtered: { label: '薪资不符', tagClass: 'admin-tag--interview' }
+      };
+
+      // ========== 登录校验 ==========
+      if (!localStorage.getItem('admin_token')) {
+        window.location.href = '/admin/login.html';
+        return;
+      }
+
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+      // ========== 渲染统计卡片 ==========
+      function renderStats(stats) {
+        if (!stats) return;
+        var ass = stats.applyStatusStats || {};
+        var html = '<div class="admin-grid admin-grid--4" style="margin-bottom:20px">';
+        html += '<div class="stat-card"><div class="stat-card__number">' + stats.total + '</div><div class="stat-card__label">总投递数</div></div>';
+        html += '<div class="stat-card stat-card--applied"><div class="stat-card__number">' + (ass.applied || 0) + '</div><div class="stat-card__label">已投递</div></div>';
+        html += '<div class="stat-card stat-card--chatting"><div class="stat-card__number">' + (ass.chatting || 0) + '</div><div class="stat-card__label">沟通中</div></div>';
+        html += '<div class="stat-card stat-card--interview"><div class="stat-card__number">' + (ass.interview || 0) + '</div><div class="stat-card__label">面试中</div></div>';
+        html += '</div>';
+        html += '<div class="admin-grid admin-grid--4" style="margin-bottom:20px">';
+        html += '<div class="stat-card stat-card--offer"><div class="stat-card__number">' + (ass.offer || 0) + '</div><div class="stat-card__label">已Offer</div></div>';
+        html += '<div class="stat-card stat-card--rejected"><div class="stat-card__number">' + (ass.rejected || 0) + '</div><div class="stat-card__label">已拒绝</div></div>';
+        html += '<div class="stat-card stat-card--viewing"><div class="stat-card__number">' + (ass.viewing || 0) + '</div><div class="stat-card__label">被查看</div></div>';
+        html += '<div class="stat-card stat-card--interested"><div class="stat-card__number">' + (ass.interested || 0) + '</div><div class="stat-card__label">有意向</div></div>';
+        html += '</div>';
+        document.getElementById('bossStatsArea').innerHTML = html;
+      }
+
+      // ========== 渲染记录表格 ==========
+      function renderTable(data) {
+        var container = document.getElementById('bossRecordsArea');
+        if (!data || !data.list || data.list.length === 0) {
+          container.innerHTML = '<div class="admin-empty"><div class="admin-empty__icon">&#128203;</div><p>暂无投递记录</p></div>';
+          return;
+        }
+
+        var html = '<div class="admin-table-wrapper"><table class="admin-table">';
+        html += '<thead><tr>';
+        html += '<th>投递时间</th><th>职位名称</th><th>公司名称</th><th>薪资范围</th><th>所在城市</th><th>投递状态</th><th>求职进度</th><th>来源</th><th>操作</th>';
+        html += '</tr></thead><tbody>';
+
+        data.list.forEach(function(r) {
+          var info = STATUS_MAP[r.status] || { label: r.status, tagClass: '' };
+          var asInfo = APPLY_STATUS_MAP[r.applyStatus || 'applied'] || { label: r.applyStatus, color: '#666', bg: '#f5f5f5' };
+
+          // 状态时间字段映射
+          var statusTimeFields = {
+            applied: 'appliedTime', viewing: 'viewingTime', interested: 'interestedTime',
+            chatting: 'chattingTime', interview: 'interviewTime', offer: 'offerTime', rejected: 'rejectedTime'
+          };
+          // 提取状态变更时间线（只显示有时间的）
+          var timelineItems = [];
+          APPLY_STATUS_LIST.forEach(function(s) {
+            var tf = statusTimeFields[s];
+            var tv = r[tf] || '';
+            if (tv) {
+              timelineItems.push({ status: s, label: APPLY_STATUS_MAP[s].label, time: tv, color: APPLY_STATUS_MAP[s].color });
+            }
+          });
+          timelineItems.sort(function(a, b) { return (a.time || '').localeCompare(b.time || ''); });
+
+          // 求职进度标签（带手动锁定图标 + 状态变更时间线）
+          var lockIcon = r.manualOverride ? '<span class="manual-lock-icon" title="已手动锁定，插件同步将跳过">&#128274;</span>' : '';
+          var statusTag = '<span class="apply-status-tag apply-status-tag--' + (r.applyStatus || 'applied') + '">' + asInfo.label + lockIcon + '</span>';
+          // 状态变更时间线（在标签下方展示）
+          if (timelineItems.length > 0) {
+            statusTag += '<div style="margin-top:4px">';
+            timelineItems.forEach(function(t, idx) {
+              if (idx > 0) statusTag += '<span style="color:#ccc;font-size:10px;margin:0 2px">→</span>';
+              statusTag += '<span style="font-size:10px;color:' + t.color + '" title="' + t.label + '：' + t.time + '">● ' + t.time.substring(5, 16) + '</span>';
+            });
+            statusTag += '</div>';
+          }
+
+          // 来源标签
+          var sourceTag = r.applyStatusSource === 'manual'
+            ? '<span style="font-size:11px;color:#E65100">手动</span>'
+            : '<span style="font-size:11px;color:#1976D2">自动</span>';
+
+          // 操作列：状态下拉 + 解除锁定按钮
+          var selectId = 'as-' + r.id;
+          var actionHtml = '<div class="action-cell">';
+          actionHtml += '<div class="status-select-wrapper"><select id="' + selectId + '" onchange="window._changeApplyStatus(' + r.id + ', this.value)">';
+          APPLY_STATUS_LIST.forEach(function(s) {
+            var si = APPLY_STATUS_MAP[s];
+            var selected = s === (r.applyStatus || 'applied') ? ' selected' : '';
+            actionHtml += '<option value="' + s + '"' + selected + '>' + si.label + '</option>';
+          });
+          actionHtml += '</select></div>';
+          if (r.manualOverride) {
+            actionHtml += '<button class="admin-btn admin-btn--sm admin-btn--ghost" onclick="window._unlockOverride(' + r.id + ')" title="解除手动锁定">&#128275;</button>';
+          }
+          actionHtml += '<button class="admin-btn admin-btn--sm admin-btn--danger" onclick="window._deleteRecord(' + r.id + ')" title="删除此记录">删除</button>';
+          actionHtml += '</div>';
+
+          html += '<tr>';
+          html += '<td>' + escapeHtml(r.createTime) + '</td>';
+          html += '<td>' + escapeHtml(r.job) + '</td>';
+          html += '<td>' + escapeHtml(r.company) + '</td>';
+          html += '<td>' + escapeHtml(r.salary || '面议') + '</td>';
+          html += '<td>' + escapeHtml(r.city || '-') + '</td>';
+          html += '<td><span class="admin-tag ' + info.tagClass + '">' + info.label + '</span></td>';
+          html += '<td>' + statusTag + '</td>';
+          html += '<td>' + sourceTag + '</td>';
+          html += '<td>' + actionHtml + '</td>';
+          html += '</tr>';
+        });
+
+        html += '</tbody></table></div>';
+        html += '<div style="text-align:right;color:#999;font-size:12px;margin-top:8px">共 ' + data.total + ' 条记录';
+        if (data.stats && data.stats.manualOverrideCount > 0) {
+          html += ' | <span style="color:#E65100">&#128274; ' + data.stats.manualOverrideCount + ' 条手动锁定</span>';
+        }
+        html += '</div>';
+        container.innerHTML = html;
+      }
+
+      // ========== 获取筛选条件 ==========
+      function getFilters() {
+        return {
+          keyword:     (document.getElementById('bossFilterKeyword') || {}).value || '',
+          status:      (document.getElementById('bossFilterStatus') || {}).value || '',
+          applyStatus: (document.getElementById('bossFilterApplyStatus') || {}).value || '',
+          startDate:   (document.getElementById('bossFilterStartDate') || {}).value || '',
+          endDate:     (document.getElementById('bossFilterEndDate') || {}).value || ''
+        };
+      }
+
+      // ========== 加载数据 ==========
+      function loadRecords() {
+        var filters = getFilters();
+        var params = new URLSearchParams();
+        if (filters.keyword) params.set('keyword', filters.keyword);
+        if (filters.status) params.set('status', filters.status);
+        if (filters.applyStatus) params.set('applyStatus', filters.applyStatus);
+        if (filters.startDate) params.set('startDate', filters.startDate);
+        if (filters.endDate) params.set('endDate', filters.endDate);
+
+        adminFetch('/api/admin/boss-sync/records?' + params.toString()).then(function(res) {
+          if (res.code === 200) {
+            renderTable(res.data);
+            if (res.data.stats) renderStats(res.data.stats);
+          }
+        }).catch(function() {
+          document.getElementById('bossRecordsArea').innerHTML = '<div class="admin-empty"><p style="color:#ff6b6b">加载失败，请检查后端服务</p></div>';
+        });
+      }
+
+      // ========== 重置筛选 ==========
+      function resetFilters() {
+        var el;
+        el = document.getElementById('bossFilterKeyword');     if (el) el.value = '';
+        el = document.getElementById('bossFilterStatus');      if (el) el.value = '';
+        el = document.getElementById('bossFilterApplyStatus'); if (el) el.value = '';
+        el = document.getElementById('bossFilterStartDate');   if (el) el.value = '';
+        el = document.getElementById('bossFilterEndDate');     if (el) el.value = '';
+        loadRecords();
+      }
+
+      // ========== 手动修改求职进度状态 ==========
+      window._changeApplyStatus = function(id, applyStatus) {
+        adminFetch('/api/admin/boss-sync/records/' + id + '/apply-status', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ applyStatus: applyStatus })
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('状态修改成功（已手动锁定）');
+            loadRecords();
+          } else {
+            showToast(data.msg || '修改失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      };
+
+      // ========== 解除手动锁定 ==========
+      window._unlockOverride = function(id) {
+        adminFetch('/api/admin/boss-sync/records/' + id + '/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('已解除手动锁定，插件可重新自动同步');
+            loadRecords();
+          } else {
+            showToast(data.msg || '操作失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      };
+
+      // ========== 删除投递记录 ==========
+      window._deleteRecord = function(id) {
+        if (!id) return;
+        if (!confirm('确定要删除这条投递记录吗？删除后不可恢复。')) return;
+        adminFetch('/api/admin/boss-sync/records/' + id, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' }
+        }).then(function(data) {
+          if (data.code === 200) {
+            showToast('记录已删除');
+            loadRecords();
+          } else {
+            showToast(data.msg || '删除失败', 'error');
+          }
+        }).catch(function() {
+          showToast('网络错误', 'error');
+        });
+      };
+
+      // ========== 初始化 ==========
+      loadRecords();
+
+      var searchBtn = document.getElementById('bossSearchBtn');
+      if (searchBtn) searchBtn.addEventListener('click', loadRecords);
+      var resetBtn = document.getElementById('bossResetBtn');
+      if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+    })();
+  </script>
+</body>
+</html>
